@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="머니바구니" />
+  <meta name="description" content="2027년부터 매월 부부합산 총수입, 총지출, 저축·투자 바구니 입금, 바구니 자산증감을 한눈에 관리하고 구글 시트와 실시간 동기화하는 가계·자산 트래커" />
+  <title>우리집 머니바구니 · 2027 부부합산 자산 트래커</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #eef2f6;
+      --foreground: #0f172a;
+      --muted: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-fg: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #e11d48;
+      --chart-4: #7c3aed;
+      --chart-5: #059669;
+      --chart-6: #d97706;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.16);
+      --overlay: rgba(15, 23, 42, 0.48);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --background: #0b1120;
+        --content: #162033;
+        --card: #111a2e;
+        --border: #24324a;
+        --card-border: #1b2840;
+        --foreground: #f1f5f9;
+        --muted: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-fg: #ffffff;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #22d3ee;
+        --chart-3: #fb7185;
+        --chart-4: #a78bfa;
+        --chart-5: #34d399;
+        --chart-6: #fbbf24;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+        --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+        --overlay: rgba(0, 0, 0, 0.62);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --background: #0b1120;
+      --content: #162033;
+      --card: #111a2e;
+      --border: #24324a;
+      --card-border: #1b2840;
+      --foreground: #f1f5f9;
+      --muted: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-fg: #ffffff;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #22d3ee;
+      --chart-3: #fb7185;
+      --chart-4: #a78bfa;
+      --chart-5: #34d399;
+      --chart-6: #fbbf24;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+      --overlay: rgba(0, 0, 0, 0.62);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 14px 56px; }
+    @media (min-width: 640px) { .container { padding: 0 22px 64px; } }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+    /* Header */
+    .header { padding-top: 16px; border-bottom: 1px solid var(--border); }
+    .header-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--primary); color: var(--primary-fg);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .seg-group {
+      display: inline-flex; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    }
+    .seg-btn:hover { color: var(--foreground); }
+    .seg-btn.active { background: var(--primary); color: var(--primary-fg); font-weight: 600; }
+
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+      height: 32px; padding: 0 10px; border-radius: 9px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer; box-shadow: var(--shadow-sm);
+    }
+    .icon-btn:hover { background: var(--content); }
+    .icon-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .sync-pill:hover { background: var(--content); color: var(--foreground); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .dot-ok { background: var(--success); }
+    .dot-warn { background: var(--warning); }
+    .dot-err { background: var(--error); }
+    .dot-idle { background: var(--placeholder); }
+    .dot-spin { background: var(--primary); animation: pulse 0.9s infinite alternate; }
+    @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+
+    .banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; margin-bottom: 10px; font-size: 12px; color: var(--muted);
+    }
+    .banner strong { color: var(--foreground); }
+    .banner-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      border: 0; border-bottom: 2px solid transparent; background: transparent;
+      color: var(--muted); font-size: 14px; font-weight: 500;
+      padding: 10px 14px; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn.active { border-bottom-color: var(--primary); color: var(--foreground); font-weight: 700; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+      font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 8px;
+      cursor: pointer; white-space: nowrap; font-family: inherit;
+    }
+    .btn:hover { background: var(--content); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { background: var(--error); border-color: var(--error); color: #fff; }
+    .btn-danger-outline { color: var(--error); border-color: var(--error); background: transparent; }
+    .btn-danger-outline:hover { background: var(--content); }
+    .btn-subtle { background: var(--content); }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 5px 8px; }
+    .btn-ghost:hover { color: var(--foreground); background: var(--content); }
+
+    /* Layout Helpers */
+    .section-stack { padding-top: 16px; display: flex; flex-direction: column; gap: 18px; }
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow-sm);
+    }
+    .card-pad { padding: 16px 18px; }
+    .card-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 13px 18px; border-bottom: 1px solid var(--card-border);
+    }
+    .card-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .card-desc { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    .grid-kpi { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 600px) { .grid-kpi { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .grid-kpi { grid-template-columns: repeat(4, 1fr); } }
+
+    .grid-3-split { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1024px) { .grid-3-split { grid-template-columns: 2fr 1fr; } }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 1024px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+
+    .grid-baskets { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 720px) { .grid-baskets { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1080px) { .grid-baskets { grid-template-columns: repeat(3, 1fr); } }
+
+    .grid-summary6 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 640px) { .grid-summary6 { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1024px) { .grid-summary6 { grid-template-columns: repeat(6, 1fr); } }
+
+    /* KPI */
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 10px 0 10px; }
+    .kpi-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--content); overflow: hidden; display: flex; }
+    .progress-track-lg { height: 10px; border-radius: 999px; background: var(--content); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Chips */
+    .chips-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .chips-scroll { display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%; scrollbar-width: none; padding: 2px 0; }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .chip:hover { color: var(--foreground); }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); font-weight: 600; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--card-border); white-space: nowrap; }
+    th { background: var(--content); color: var(--muted); font-weight: 600; text-align: right; }
+    td { text-align: right; }
+    th.left, td.left { text-align: left; }
+    th.center, td.center { text-align: center; }
+    .sticky-col { position: sticky; left: 0; background: var(--card); z-index: 1; }
+    th.sticky-col, tfoot td.sticky-col { background: var(--content); }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover td { background: var(--content); }
+    tbody tr.selected td { background: var(--content); }
+    tfoot td { background: var(--content); font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
+
+    /* Form Controls */
+    .input, .select {
+      width: 100%; background: var(--background); border: 1px solid var(--border);
+      color: var(--foreground); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+      font-family: inherit;
+    }
+    .input-sm, .select-sm { padding: 6px 8px; font-size: 12px; }
+    .input-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .input:focus, .select:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field-grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 600px) { .field-grid-2 { grid-template-columns: repeat(2, 1fr); } }
+
+    .entry-row { display: grid; grid-template-columns: 84px 1fr 112px 24px; gap: 6px; align-items: center; }
+    .entry-row-exp { display: grid; grid-template-columns: 60px 72px 1fr 104px 24px; gap: 6px; align-items: center; }
+    @media (max-width: 480px) {
+      .entry-row { grid-template-columns: 70px 1fr 94px 22px; }
+      .entry-row-exp { grid-template-columns: 52px 60px 1fr 86px 22px; }
+    }
+    .amt-wrap { position: relative; }
+    .amt-wrap .unit-tag {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      font-size: 11px; color: var(--muted); pointer-events: none;
+    }
+    .amt-wrap input { padding-right: 26px; }
+
+    /* Helpers */
+    .text-success { color: var(--success); }
+    .text-warning { color: var(--warning); }
+    .text-error { color: var(--error); }
+    .text-primary { color: var(--primary); }
+    .text-muted { color: var(--muted); }
+    .text-placeholder { color: var(--placeholder); }
+    .fw-600 { font-weight: 600; }
+    .fw-700 { font-weight: 700; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    /* Tooltip, Modal, Toast */
+    .chart-tooltip {
+      position: fixed; pointer-events: none; z-index: 80;
+      opacity: 0; transform: translateY(4px); transition: opacity 0.1s ease, transform 0.1s ease;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      box-shadow: var(--shadow-lg); padding: 9px 12px; font-size: 12px; max-width: 240px;
+    }
+    .chart-tooltip.visible { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: var(--overlay);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: var(--shadow-lg); max-width: 440px; width: 100%; padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .toast-stack {
+      position: fixed; bottom: 16px; right: 16px; z-index: 100;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+      max-width: calc(100vw - 32px);
+    }
+    .toast {
+      background: var(--card); border: 1px solid var(--border); color: var(--foreground);
+      padding: 9px 14px; border-radius: 10px; box-shadow: var(--shadow-lg);
+      font-size: 12px; font-weight: 500; pointer-events: auto;
+    }
+    .toast.success { border-color: var(--success); }
+    .toast.error { border-color: var(--error); }
+    .toast.warning { border-color: var(--warning); }
+
+    .sync-box {
+      background: var(--content); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; font-size: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="container"></div>
+  <div id="tooltip" class="chart-tooltip"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-stack"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'couple_money_basket_2027_v2';
+      const SYNC_KEY = 'couple_money_basket_sheets_cfg_v1';
+      const THEME_KEY = 'couple_money_basket_theme_v1';
+      const CHART_TOKENS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6'];
+      const CATEGORIES = ['현금·예적금', '투자·주식', '연금·절세', '부동산·기타'];
+      const EXPENSE_TYPES = ['고정', '변동'];
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36).slice(-4)}`;
+      }
+      function monthKey(y, m) {
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+      function fmtDateTime(iso) {
+        if (!iso) return '없음';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd} ${hh}:${mi}`;
+      }
+
+      // ---------- Theme ----------
+      function applyTheme(mode) {
+        const root = document.documentElement;
+        if (mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode);
+        else root.removeAttribute('data-theme');
+      }
+      let themeMode = 'auto';
+      try { themeMode = localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) {}
+      applyTheme(themeMode);
+
+      function toggleTheme() {
+        const isDarkNow = themeMode === 'dark' || (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        themeMode = isDarkNow ? 'light' : 'dark';
+        applyTheme(themeMode);
+        try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+        render();
+      }
+
+      // ---------- Sample & Blank Data ----------
+      function buildSampleState() {
+        const baskets = [
+          { id: 'b_cma', name: '비상금·CMA', category: '현금·예적금', owner: '공동', opening2027: 15000000, colorToken: '--chart-1' },
+          { id: 'b_saving', name: '청약·정기적금', category: '현금·예적금', owner: '공동', opening2027: 22000000, colorToken: '--chart-2' },
+          { id: 'b_isa', name: 'ISA·국내ETF', category: '투자·주식', owner: '남편', opening2027: 34000000, colorToken: '--chart-3' },
+          { id: 'b_us', name: '해외주식(S&P500)', category: '투자·주식', owner: '아내', opening2027: 41000000, colorToken: '--chart-4' },
+          { id: 'b_pension', name: '연금저축·IRP', category: '연금·절세', owner: '공동', opening2027: 28000000, colorToken: '--chart-5' }
+        ];
+
+        const seed = [
+          {
+            m: 1,
+            inc: [['월급', '남편', 4600000], ['월급', '아내', 3900000], ['배당·이자', '공동', 120000]],
+            exp: [['주거·관리비', '고정', '공동', 1150000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['식비·외식', '변동', '공동', 1080000], ['생활·교통·기타', '변동', '남편', 490000], ['생활·미용·쇼핑', '변동', '아내', 520000]],
+            flow: { b_cma: [400000, 0, 45000], b_saving: [1000000, 0, 85000], b_isa: [1000000, 0, 480000], b_us: [1200000, 0, 790000], b_pension: [800000, 0, 420000] },
+            memo: '2027년 첫 정산 시작! 연초 정기적금 자동이체 세팅 완료.'
+          },
+          {
+            m: 2,
+            inc: [['월급', '남편', 4600000], ['설 상여금', '남편', 1500000], ['월급', '아내', 3900000], ['설 상여금', '아내', 1000000]],
+            exp: [['주거·관리비', '고정', '공동', 1180000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['명절·선물·교통', '변동', '공동', 880000], ['식비·외식', '변동', '공동', 1020000], ['생활·교통·기타', '변동', '남편', 450000], ['생활·미용·쇼핑', '변동', '아내', 480000]],
+            flow: { b_cma: [700000, 0, 48000], b_saving: [1000000, 0, 90000], b_isa: [1500000, 0, 640000], b_us: [1800000, 0, 1060000], b_pension: [900000, 0, 510000] },
+            memo: '설 상여금의 75%를 투자바구니(ISA·해외주식)에 추가 배분.'
+          },
+          {
+            m: 3,
+            inc: [['월급', '남편', 4650000], ['월급', '아내', 3950000], ['연말정산 환급', '공동', 450000]],
+            exp: [['주거·관리비', '고정', '공동', 1120000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['식비·외식', '변동', '공동', 1120000], ['생활·교통·기타', '변동', '남편', 560000], ['생활·미용·쇼핑', '변동', '아내', 540000]],
+            flow: { b_cma: [400000, 0, 52000], b_saving: [1000000, 0, 95000], b_isa: [1200000, 0, -520000], b_us: [1300000, 0, -480000], b_pension: [800000, 0, -250000] },
+            memo: '글로벌 증시 단기 조정(-110만원)이었지만 계획대로 적립 매수 유지.'
+          },
+          {
+            m: 4,
+            inc: [['월급', '남편', 4650000], ['월급', '아내', 3950000], ['배당·이자', '공동', 180000]],
+            exp: [['주거·관리비', '고정', '공동', 1100000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['식비·외식', '변동', '공동', 1050000], ['자동차·주유', '변동', '남편', 480000], ['생활·미용·쇼핑', '변동', '아내', 490000]],
+            flow: { b_cma: [500000, 0, 54000], b_saving: [1000000, 0, 98000], b_isa: [1100000, 0, 870000], b_us: [1200000, 0, 1340000], b_pension: [800000, 0, 690000] },
+            memo: '3월 조정분 이상으로 반등! 분기 배당금 재투자.'
+          },
+          {
+            m: 5,
+            inc: [['월급', '남편', 4650000], ['월급', '아내', 3950000], ['부수입·중고거래', '아내', 260000]],
+            exp: [['주거·관리비', '고정', '공동', 1090000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['가정의달·여행', '변동', '공동', 1350000], ['식비·외식', '변동', '공동', 980000], ['생활·교통·기타', '변동', '남편', 420000], ['생활·미용·쇼핑', '변동', '아내', 460000]],
+            flow: { b_cma: [300000, 200000, 55000], b_saving: [1000000, 0, 102000], b_isa: [800000, 0, 620000], b_us: [900000, 0, 1280000], b_pension: [800000, 0, 560000] },
+            memo: '가정의 달 지출 증가로 비상금 CMA 20만원 일부 활용.'
+          },
+          {
+            m: 6,
+            inc: [['월급', '남편', 4700000], ['월급', '아내', 4000000], ['상반기 성과급', '남편', 1100000], ['배당·이자', '공동', 210000]],
+            exp: [['주거·관리비', '고정', '공동', 1110000], ['통신·구독·보험', '고정', '공동', 580000], ['부모님 용돈', '고정', '공동', 400000], ['식비·외식', '변동', '공동', 1090000], ['생활·교통·기타', '변동', '남편', 470000], ['생활·미용·쇼핑', '변동', '아내', 510000]],
+            flow: { b_cma: [650000, 0, 58000], b_saving: [1000000, 0, 106000], b_isa: [1500000, 0, 940000], b_us: [1700000, 0, 1560000], b_pension: [1000000, 0, 720000] },
+            memo: '상반기 결산! 바구니에서 불어난 금액이 누적 1,200만원을 돌파.'
+          }
+        ];
+
+        const running = {};
+        baskets.forEach(b => { running[b.id] = b.opening2027; });
+        const months = {};
+        seed.forEach(bm => {
+          const basketFlow = {};
+          baskets.forEach(b => {
+            const [dep, wd, gr] = bm.flow[b.id] || [0, 0, 0];
+            const end = running[b.id] + (dep - wd) + gr;
+            running[b.id] = end;
+            basketFlow[b.id] = { deposit: dep, withdraw: wd, ending: end };
+          });
+          months[monthKey(2027, bm.m)] = {
+            incomes: bm.inc.map(([label, owner, amount]) => ({ id: uid('inc'), label, owner, amount })),
+            expenses: bm.exp.map(([label, type, owner, amount]) => ({ id: uid('exp'), label, type, owner, amount })),
+            basketFlow,
+            memo: bm.memo
+          };
+        });
+
+        return {
+          meta: {
+            version: 2,
+            isSample: true,
+            hideSampleBanner: false,
+            unit: 'man',
+            spouseA: '남편',
+            spouseB: '아내',
+            targetSavingRate: 45,
+            targetYearEndAssets: 210000000,
+            selectedYear: 2027,
+            selectedMonth: 0
+          },
+          years: [2027],
+          baskets,
+          months
+        };
+      }
+
+      function buildBlankState(prevMeta = {}) {
+        return {
+          meta: {
+            version: 2,
+            isSample: false,
+            hideSampleBanner: true,
+            unit: prevMeta.unit || 'man',
+            spouseA: prevMeta.spouseA || '남편',
+            spouseB: prevMeta.spouseB || '아내',
+            targetSavingRate: prevMeta.targetSavingRate ?? 40,
+            targetYearEndAssets: prevMeta.targetYearEndAssets ?? 100000000,
+            selectedYear: 2027,
+            selectedMonth: 0
+          },
+          years: [2027],
+          baskets: [
+            { id: uid('b'), name: '비상금·예적금', category: '현금·예적금', owner: '공동', opening2027: 0, colorToken: '--chart-1' },
+            { id: uid('b'), name: '주식·ETF 바구니', category: '투자·주식', owner: '공동', opening2027: 0, colorToken: '--chart-2' },
+            { id: uid('b'), name: '연금·절세 계좌', category: '연금·절세', owner: '공동', opening2027: 0, colorToken: '--chart-3' }
+          ],
+          months: {}
+        };
+      }
+
+      // ---------- Persistence & Google Sheets Sync ----------
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.meta && Array.isArray(p.baskets) && Array.isArray(p.years)) {
+              if (!p.months) p.months = {};
+              if (!p.years.length) p.years = [2027];
+              return p;
+            }
+          }
+        } catch (e) {}
+        return buildSampleState();
+      }
+
+      function loadSyncCfg() {
+        try {
+          const raw = localStorage.getItem(SYNC_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              url: p.url || '',
+              pin: p.pin || '',
+              device: p.device || '내 기기',
+              autoSync: p.autoSync !== false,
+              rememberPin: p.rememberPin !== false,
+              lastUpdatedAt: p.lastUpdatedAt || '',
+              sheetName: p.sheetName || ''
+            };
+          }
+        } catch (e) {}
+        return { url: '', pin: '', device: '내 기기', autoSync: true, rememberPin: true, lastUpdatedAt: '', sheetName: '' };
+      }
+
+      function saveSyncCfg() {
+        try {
+          const toSave = { ...syncCfg };
+          if (!toSave.rememberPin) toSave.pin = '';
+          localStorage.setItem(SYNC_KEY, JSON.stringify(toSave));
+        } catch (e) {}
+      }
+
+      let state = loadLocalState();
+      let syncCfg = loadSyncCfg();
+      let sessionPin = syncCfg.pin || '';
+      let syncStatus = isSyncConfigured() ? 'synced' : 'local'; // 'local' | 'synced' | 'dirty' | 'saving' | 'loading' | 'error'
+      let syncMessage = '';
+      let autoSaveTimer = null;
+      let activeTab = 'overview';
+      let entryMonth = 1;
+
+      function isSyncConfigured() {
+        return Boolean(syncCfg.url && syncCfg.url.trim().startsWith('https://') && sessionPin);
+      }
+
+      function saveLocalOnly() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function markDirtyAndPersist() {
+        saveLocalOnly();
+        if (!isSyncConfigured()) return;
+        syncStatus = 'dirty';
+        updateSyncPillUI();
+        if (syncCfg.autoSync) {
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = setTimeout(() => {
+            saveToSheet(false, true);
+          }, 2000);
+        }
+      }
+
+      async function callSheetApi(payload) {
+        if (!syncCfg.url || !syncCfg.url.trim().startsWith('https://')) {
+          throw new Error('올바른 Apps Script 웹 앱 URL(https://...)을 입력해 주세요.');
+        }
+        // text/plain avoids CORS preflight (OPTIONS) which Google Apps Script does not handle
+        const res = await fetch(syncCfg.url.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, pin: sessionPin }),
+          redirect: 'follow'
+        });
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          throw new Error('시트 응답을 해석할 수 없습니다. 배포 유형이 [웹 앱], 액세스 권한이 [모든 사용자]인지 확인하세요.');
+        }
+        return data;
+      }
+
+      async function pingSheet() {
+        syncStatus = 'loading';
+        updateSyncPillUI();
+        try {
+          const data = await callSheetApi({ action: 'ping' });
+          if (!data.ok) throw new Error(data.error || '연결 실패');
+          syncCfg.sheetName = data.sheetName || '';
+          syncStatus = 'synced';
+          syncMessage = `${data.sheetName || '구글 시트'} 연결됨`;
+          saveSyncCfg();
+          showToast(`연결 성공! 시트: ${data.sheetName || '확인됨'}`, 'success');
+          if (!data.hasData) {
+            openConfirmModal(
+              '시트가 아직 비어 있습니다',
+              '현재 화면의 데이터를 구글 시트에 바로 첫 저장할까요? (월별요약·바구니현황·수입지출상세 시트가 자동 생성됩니다)',
+              '시트에 첫 저장',
+              () => saveToSheet(true, false),
+              false
+            );
+          } else {
+            openConfirmModal(
+              '시트에 저장된 데이터가 있습니다',
+              `마지막 저장: ${fmtDateTime(data.updatedAt)}\n시트의 최신 데이터를 이 기기로 불러올까요?`,
+              '시트 불러오기',
+              () => loadFromSheet(false),
+              false
+            );
+          }
+          render();
+        } catch (err) {
+          syncStatus = 'error';
+          syncMessage = err.message;
+          showToast(err.message, 'error');
+          updateSyncPillUI();
+        }
+      }
+
+      async function loadFromSheet(silent = false) {
+        if (!isSyncConfigured()) {
+          if (!silent) showToast('먼저 [설정·백업]에서 구글 시트 URL과 비밀번호를 연결하세요.', 'warning');
+          return;
+        }
+        clearTimeout(autoSaveTimer);
+        syncStatus = 'loading';
+        updateSyncPillUI();
+        try {
+          const data = await callSheetApi({ action: 'load' });
+          if (!data.ok) throw new Error(data.error || '불러오기 실패');
+          syncCfg.sheetName = data.sheetName || syncCfg.sheetName;
+          if (data.hasData && data.state) {
+            state = data.state;
+            syncCfg.lastUpdatedAt = data.updatedAt || '';
+            saveLocalOnly();
+            saveSyncCfg();
+            syncInitialEntryMonth();
+            syncStatus = 'synced';
+            syncMessage = `불러옴 ${fmtDateTime(data.updatedAt)}`;
+            if (!silent) showToast(`구글 시트에서 최신 데이터를 불러왔습니다 (${fmtDateTime(data.updatedAt)})`, 'success');
+            render();
+          } else {
+            syncStatus = 'synced';
+            syncMessage = '시트가 비어 있음';
+            if (!silent) showToast('연결된 시트가 아직 비어 있습니다. [시트에 저장]으로 올려보세요.', 'warning');
+            updateSyncPillUI();
+          }
+        } catch (err) {
+          syncStatus = 'error';
+          syncMessage = err.message;
+          if (!silent) showToast(`불러오기 오류: ${err.message}`, 'error');
+          updateSyncPillUI();
+        }
+      }
+
+      async function saveToSheet(force = false, silent = false) {
+        if (!isSyncConfigured()) {
+          if (!silent) showToast('먼저 [설정·백업]에서 구글 시트 URL과 비밀번호를 연결하세요.', 'warning');
+          return;
+        }
+        clearTimeout(autoSaveTimer);
+        syncStatus = 'saving';
+        updateSyncPillUI();
+        try {
+          const data = await callSheetApi({
+            action: 'save',
+            state,
+            force,
+            baseUpdatedAt: syncCfg.lastUpdatedAt || '',
+            device: syncCfg.device || 'web'
+          });
+          if (data.conflict) {
+            syncStatus = 'dirty';
+            updateSyncPillUI();
+            openConflictModal(data.updatedAt, data.state);
+            return;
+          }
+          if (!data.ok) throw new Error(data.error || '저장 실패');
+          syncCfg.lastUpdatedAt = data.updatedAt || new Date().toISOString();
+          syncCfg.sheetName = data.sheetName || syncCfg.sheetName;
+          saveSyncCfg();
+          syncStatus = 'synced';
+          syncMessage = `저장됨 ${fmtDateTime(syncCfg.lastUpdatedAt)}`;
+          if (!silent) showToast('구글 시트 저장 및 리포트 갱신 완료!', 'success');
+          updateSyncPillUI();
+        } catch (err) {
+          syncStatus = 'error';
+          syncMessage = err.message;
+          if (!silent) showToast(`저장 오류: ${err.message}`, 'error');
+          updateSyncPillUI();
+        }
+      }
+
+      function openConflictModal(remoteUpdatedAt, remoteState) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-box fade-in">
+              <h3 style="margin:0;font-size:16px;font-weight:700;">다른 기기에서 먼저 수정했습니다</h3>
+              <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.55;">
+                시트의 최신 저장 시각은 <strong>${escapeHtml(fmtDateTime(remoteUpdatedAt))}</strong>입니다.<br/>
+                배우자가 먼저 입력한 내용을 보호하기 위해 자동 덮어쓰기를 멈췄습니다.
+              </p>
+              <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:6px;">
+                <button data-cf-cancel class="btn">닫기</button>
+                <button data-cf-overwrite class="btn btn-danger-outline">내 데이터로 덮어쓰기</button>
+                <button data-cf-pull class="btn btn-primary">최신 시트 불러오기</button>
+              </div>
+            </div>
+          </div>
+        `;
+        root.querySelector('[data-cf-cancel]').onclick = () => { root.innerHTML = ''; };
+        root.querySelector('[data-cf-pull]').onclick = () => {
+          root.innerHTML = '';
+          if (remoteState) {
+            state = remoteState;
+            syncCfg.lastUpdatedAt = remoteUpdatedAt || '';
+            saveLocalOnly();
+            saveSyncCfg();
+            syncStatus = 'synced';
+            syncInitialEntryMonth();
+            showToast('시트의 최신 데이터로 반영했습니다.', 'success');
+            render();
+          } else {
+            loadFromSheet(false);
+          }
+        };
+        root.querySelector('[data-cf-overwrite]').onclick = () => {
+          root.innerHTML = '';
+          saveToSheet(true, false);
+        };
+      }
+
+      function syncPillHtml() {
+        if (!isSyncConfigured()) {
+          return `<button class="sync-pill" id="header-sync-pill" title="구글 시트 연결 설정"><span class="dot dot-idle"></span><span>로컬 저장</span></button>`;
+        }
+        const map = {
+          synced: ['dot-ok', `시트 연결됨${syncCfg.lastUpdatedAt ? ' · ' + fmtDateTime(syncCfg.lastUpdatedAt).split(' ')[1] : ''}`],
+          dirty: ['dot-warn', '미저장 변경'],
+          saving: ['dot-spin', '저장 중…'],
+          loading: ['dot-spin', '불러오는 중…'],
+          error: ['dot-err', '동기화 오류'],
+          local: ['dot-idle', '로컬 저장']
+        };
+        const [dot, label] = map[syncStatus] || map.synced;
+        return `<button class="sync-pill" id="header-sync-pill" title="${escapeHtml(syncMessage || '구글 시트 동기화')}"><span class="dot ${dot}"></span><span>${escapeHtml(label)}</span></button>`;
+      }
+
+      function updateSyncPillUI() {
+        const el = document.getElementById('header-sync-pill');
+        if (!el) return;
+        const wrap = document.createElement('div');
+        wrap.innerHTML = syncPillHtml();
+        const next = wrap.firstElementChild;
+        next.onclick = () => {
+          if (!isSyncConfigured()) { activeTab = 'settings'; render(); }
+          else saveToSheet(false, false);
+        };
+        el.replaceWith(next);
+      }
+
+      function syncInitialEntryMonth() {
+        const y = state.meta.selectedYear;
+        let last = 1;
+        for (let m = 1; m <= 12; m++) {
+          if (isMonthRawEntered(state.months[monthKey(y, m)])) last = m;
+        }
+        entryMonth = last;
+      }
+      syncInitialEntryMonth();
+
+      // ---------- Formatting ----------
+      function ownerDisplay(k) {
+        if (k === '남편') return state.meta.spouseA || '남편';
+        if (k === '아내') return state.meta.spouseB || '아내';
+        return '공동';
+      }
+      function fmtMoney(won, opts = {}) {
+        const { signed = false, unit = state.meta.unit } = opts;
+        const n = Math.round(Number(won) || 0);
+        const sign = n < 0 ? '-' : (signed && n > 0 ? '+' : '');
+        const abs = Math.abs(n);
+        if (unit === 'won') return `${sign}${abs.toLocaleString('ko-KR')}원`;
+        const man = Math.round(abs / 10000);
+        if (man >= 10000) {
+          const eok = Math.floor(man / 10000);
+          const rest = man % 10000;
+          return rest === 0 ? `${sign}${eok.toLocaleString('ko-KR')}억원` : `${sign}${eok.toLocaleString('ko-KR')}억 ${rest.toLocaleString('ko-KR')}만원`;
+        }
+        return `${sign}${man.toLocaleString('ko-KR')}만원`;
+      }
+      function fmtAxisMoney(won) {
+        const n = Math.round(Number(won) || 0);
+        const sign = n < 0 ? '-' : '';
+        const absMan = Math.abs(n) / 10000;
+        if (absMan >= 10000) {
+          const eok = absMan / 10000;
+          return `${sign}${eok >= 10 ? eok.toFixed(0) : eok.toFixed(1).replace(/\.0$/, '')}억`;
+        }
+        return `${sign}${Math.round(absMan).toLocaleString('ko-KR')}만`;
+      }
+      function fmtPct(val, signed = false) {
+        const n = Number(val) || 0;
+        return `${signed && n > 0 ? '+' : ''}${n.toFixed(1)}%`;
+      }
+      function toInputVal(won) {
+        if (won === null || won === undefined || won === '') return '';
+        const n = Number(won);
+        if (Number.isNaN(n)) return '';
+        if (state.meta.unit === 'won') return String(Math.round(n));
+        const man = n / 10000;
+        return Number.isInteger(man) ? String(man) : String(Number(man.toFixed(2)));
+      }
+      function fromInputVal(str) {
+        const cleaned = String(str ?? '').replace(/,/g, '').trim();
+        if (cleaned === '') return null;
+        const num = Number(cleaned);
+        if (Number.isNaN(num)) return null;
+        return state.meta.unit === 'won' ? Math.round(num) : Math.round(num * 10000);
+      }
+      function inputUnitLabel() { return state.meta.unit === 'won' ? '원' : '만원'; }
+      function toneCls(val, neutralZero = true) {
+        if (val > 0) return 'text-success';
+        if (val < 0) return 'text-error';
+        return neutralZero ? '' : 'text-muted';
+      }
+
+      // ---------- Calculations ----------
+      function isMonthRawEntered(md) {
+        if (!md) return false;
+        const hasInc = (md.incomes || []).some(x => (Number(x.amount) || 0) !== 0);
+        const hasExp = (md.expenses || []).some(x => (Number(x.amount) || 0) !== 0);
+        const hasFlow = md.basketFlow && Object.values(md.basketFlow).some(f =>
+          f && ((Number(f.deposit) || 0) !== 0 || (Number(f.withdraw) || 0) !== 0 || (f.ending !== null && f.ending !== undefined && f.ending !== ''))
+        );
+        return hasInc || hasExp || hasFlow;
+      }
+
+      function computeTimeline() {
+        const sortedYears = [...state.years].sort((a, b) => a - b);
+        const minYear = Math.min(sortedYears[0], 2027);
+        const maxYear = sortedYears[sortedYears.length - 1];
+
+        const runningBalance = {};
+        state.baskets.forEach(b => { runningBalance[b.id] = Math.round(Number(b.opening2027) || 0); });
+
+        const byYear = {};
+        for (let y = minYear; y <= maxYear; y++) {
+          const yearOpeningByBasket = { ...runningBalance };
+          const yearOpeningTotal = state.baskets.reduce((s, b) => s + (yearOpeningByBasket[b.id] || 0), 0);
+          const monthsArr = [];
+
+          for (let m = 1; m <= 12; m++) {
+            const mk = monthKey(y, m);
+            const md = state.months[mk] || { incomes: [], expenses: [], basketFlow: {}, memo: '' };
+            const entered = isMonthRawEntered(md);
+
+            let incomeA = 0, incomeB = 0, incomeJoint = 0;
+            (md.incomes || []).forEach(x => {
+              const a = Math.round(Number(x.amount) || 0);
+              if (x.owner === '남편') incomeA += a;
+              else if (x.owner === '아내') incomeB += a;
+              else incomeJoint += a;
+            });
+            const incomeTotal = incomeA + incomeB + incomeJoint;
+
+            let expenseFixed = 0, expenseVar = 0;
+            (md.expenses || []).forEach(x => {
+              const a = Math.round(Number(x.amount) || 0);
+              if (x.type === '고정') expenseFixed += a;
+              else expenseVar += a;
+            });
+            const expenseTotal = expenseFixed + expenseVar;
+            const surplus = incomeTotal - expenseTotal;
+
+            let basketDeposit = 0, basketWithdraw = 0, basketGrowth = 0;
+            let basketOpeningTotal = 0, basketEndingTotal = 0;
+            const basketDetails = {};
+
+            state.baskets.forEach(b => {
+              const opening = runningBalance[b.id] || 0;
+              const f = (md.basketFlow && md.basketFlow[b.id]) || {};
+              const deposit = Math.round(Number(f.deposit) || 0);
+              const withdraw = Math.round(Number(f.withdraw) || 0);
+              const netFlow = deposit - withdraw;
+              const hasEnding = f.ending !== null && f.ending !== undefined && f.ending !== '';
+              const ending = hasEnding ? Math.round(Number(f.ending) || 0) : (opening + netFlow);
+              const growth = hasEnding ? (ending - opening - netFlow) : 0;
+              const base = opening + netFlow;
+              const returnRate = (hasEnding && base > 0) ? (growth / base) * 100 : 0;
+
+              runningBalance[b.id] = ending;
+              basketOpeningTotal += opening;
+              basketEndingTotal += ending;
+              basketDeposit += deposit;
+              basketWithdraw += withdraw;
+              basketGrowth += growth;
+              basketDetails[b.id] = { opening, deposit, withdraw, netFlow, hasEnding, ending, growth, returnRate };
+            });
+
+            const basketNetFlow = basketDeposit - basketWithdraw;
+            const unallocated = surplus - basketNetFlow;
+            const totalAssetChange = basketNetFlow + basketGrowth;
+            const savingRate = incomeTotal > 0 ? (basketNetFlow / incomeTotal) * 100 : 0;
+            const expenseRatio = incomeTotal > 0 ? (expenseTotal / incomeTotal) * 100 : 0;
+            const growthBase = basketOpeningTotal + basketNetFlow;
+            const growthRate = growthBase > 0 ? (basketGrowth / growthBase) * 100 : 0;
+
+            monthsArr.push({
+              year: y, month: m, key: mk, entered, memo: md.memo || '',
+              incomeA, incomeB, incomeJoint, incomeTotal,
+              expenseFixed, expenseVar, expenseTotal,
+              surplus, basketDeposit, basketWithdraw, basketNetFlow,
+              unallocated, basketGrowth, growthRate, totalAssetChange,
+              savingRate, expenseRatio, basketOpeningTotal, basketEndingTotal,
+              basketDetails
+            });
+          }
+
+          const enteredMonths = monthsArr.filter(x => x.entered);
+          const lastEntered = enteredMonths.length ? enteredMonths[enteredMonths.length - 1] : null;
+          const sum = {
+            year: y,
+            enteredCount: enteredMonths.length,
+            lastEnteredMonth: lastEntered ? lastEntered.month : 0,
+            yearOpeningTotal,
+            yearEndingTotal: lastEntered ? lastEntered.basketEndingTotal : yearOpeningTotal,
+            incomeA: enteredMonths.reduce((s, x) => s + x.incomeA, 0),
+            incomeB: enteredMonths.reduce((s, x) => s + x.incomeB, 0),
+            incomeJoint: enteredMonths.reduce((s, x) => s + x.incomeJoint, 0),
+            incomeTotal: enteredMonths.reduce((s, x) => s + x.incomeTotal, 0),
+            expenseFixed: enteredMonths.reduce((s, x) => s + x.expenseFixed, 0),
+            expenseVar: enteredMonths.reduce((s, x) => s + x.expenseVar, 0),
+            expenseTotal: enteredMonths.reduce((s, x) => s + x.expenseTotal, 0),
+            surplus: enteredMonths.reduce((s, x) => s + x.surplus, 0),
+            basketDeposit: enteredMonths.reduce((s, x) => s + x.basketDeposit, 0),
+            basketWithdraw: enteredMonths.reduce((s, x) => s + x.basketWithdraw, 0),
+            basketNetFlow: enteredMonths.reduce((s, x) => s + x.basketNetFlow, 0),
+            basketGrowth: enteredMonths.reduce((s, x) => s + x.basketGrowth, 0),
+            unallocated: enteredMonths.reduce((s, x) => s + x.unallocated, 0),
+            totalAssetChange: enteredMonths.reduce((s, x) => s + x.totalAssetChange, 0),
+            savingRate: 0, expenseRatio: 0, growthRate: 0, basketYearStats: {}
+          };
+          sum.savingRate = sum.incomeTotal > 0 ? (sum.basketNetFlow / sum.incomeTotal) * 100 : 0;
+          sum.expenseRatio = sum.incomeTotal > 0 ? (sum.expenseTotal / sum.incomeTotal) * 100 : 0;
+          const yBase = yearOpeningTotal + sum.basketNetFlow;
+          sum.growthRate = yBase > 0 ? (sum.basketGrowth / yBase) * 100 : 0;
+
+          state.baskets.forEach(b => {
+            const bOpen = yearOpeningByBasket[b.id] || 0;
+            const bDep = enteredMonths.reduce((s, x) => s + (x.basketDetails[b.id]?.deposit || 0), 0);
+            const bWd = enteredMonths.reduce((s, x) => s + (x.basketDetails[b.id]?.withdraw || 0), 0);
+            const bNet = bDep - bWd;
+            const bGrowth = enteredMonths.reduce((s, x) => s + (x.basketDetails[b.id]?.growth || 0), 0);
+            const bEnd = lastEntered ? (lastEntered.basketDetails[b.id]?.ending ?? (bOpen + bNet)) : bOpen;
+            const bBase = bOpen + bNet;
+            sum.basketYearStats[b.id] = {
+              opening: bOpen, deposit: bDep, withdraw: bWd, netFlow: bNet, growth: bGrowth,
+              ending: bEnd, returnRate: bBase > 0 ? (bGrowth / bBase) * 100 : 0
+            };
+          });
+
+          let cumP = yearOpeningTotal;
+          monthsArr.forEach(mo => {
+            cumP += mo.entered ? mo.basketNetFlow : 0;
+            mo.cumPrincipal = cumP;
+            mo.cumGrowth = mo.basketEndingTotal - cumP;
+          });
+          byYear[y] = { months: monthsArr, summary: sum };
+        }
+        return byYear;
+      }
+
+      // ---------- UI Utils ----------
+      function showToast(msg, tone = 'info') {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const el = document.createElement('div');
+        el.className = `toast ${tone} fade-in`;
+        el.textContent = msg;
+        root.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function showTooltip(evt, html) {
+        const tt = document.getElementById('tooltip');
+        if (!tt) return;
+        tt.innerHTML = html;
+        tt.classList.add('visible');
+        const pad = 12;
+        const rect = tt.getBoundingClientRect();
+        let x = evt.clientX + 14;
+        let y = evt.clientY - rect.height - 10;
+        if (x + rect.width + pad > window.innerWidth) x = evt.clientX - rect.width - 14;
+        if (x < pad) x = pad;
+        if (y < pad) y = evt.clientY + 18;
+        tt.style.left = `${x}px`;
+        tt.style.top = `${y}px`;
+      }
+      function hideTooltip() {
+        const tt = document.getElementById('tooltip');
+        if (tt) tt.classList.remove('visible');
+      }
+
+      function ensureMonthObj(y, m) {
+        const mk = monthKey(y, m);
+        if (!state.months[mk]) state.months[mk] = { incomes: [], expenses: [], basketFlow: {}, memo: '' };
+        return state.months[mk];
+      }
+
+      function openConfirmModal(title, body, confirmText, onConfirm, danger = false) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <div class="modal-box fade-in">
+              <h3 style="margin:0;font-size:16px;font-weight:700;">${escapeHtml(title)}</h3>
+              <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.55;white-space:pre-line;">${escapeHtml(body)}</p>
+              <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+                <button data-mc-cancel class="btn">취소</button>
+                <button data-mc-ok class="btn ${danger ? 'btn-danger' : 'btn-primary'}">${escapeHtml(confirmText)}</button>
+              </div>
+            </div>
+          </div>
+        `;
+        root.querySelector('[data-mc-cancel]').onclick = () => { root.innerHTML = ''; };
+        root.querySelector('[data-mc-ok]').onclick = () => { root.innerHTML = ''; onConfirm(); };
+      }
+
+      function openBasketModal(basket = null) {
+        const isEdit = Boolean(basket);
+        const draft = basket ? clone(basket) : {
+          id: uid('b'), name: '', category: '투자·주식', owner: '공동',
+          opening2027: 0, colorToken: CHART_TOKENS[state.baskets.length % CHART_TOKENS.length]
+        };
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `
+          <div class="modal-backdrop">
+            <form id="basket-form" class="modal-box fade-in">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="margin:0;font-size:16px;font-weight:700;">${isEdit ? '바구니 수정' : '새 저축·투자 바구니 추가'}</h3>
+                <button type="button" data-mc-cancel class="btn btn-ghost" style="font-size:18px;line-height:1;">&times;</button>
+              </div>
+              <div>
+                <label class="field-label">바구니 이름</label>
+                <input id="bf-name" class="input" type="text" required value="${escapeHtml(draft.name)}" placeholder="예: 해외주식(S&P500), ISA, 비상금" />
+              </div>
+              <div class="field-grid-2">
+                <div>
+                  <label class="field-label">유형</label>
+                  <select id="bf-cat" class="select">
+                    ${CATEGORIES.map(c => `<option value="${c}" ${draft.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">소유자</label>
+                  <select id="bf-owner" class="select">
+                    <option value="공동" ${draft.owner === '공동' ? 'selected' : ''}>공동</option>
+                    <option value="남편" ${draft.owner === '남편' ? 'selected' : ''}>${escapeHtml(ownerDisplay('남편'))}</option>
+                    <option value="아내" ${draft.owner === '아내' ? 'selected' : ''}>${escapeHtml(ownerDisplay('아내'))}</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">2027년 1월 기초 잔고 (2026년 말 이월액 · ${inputUnitLabel()})</label>
+                <input id="bf-open" class="input input-num" type="number" step="any" value="${escapeHtml(toInputVal(draft.opening2027))}" placeholder="0" />
+              </div>
+              <div>
+                <label class="field-label">차트 색상</label>
+                <div style="display:flex;gap:8px;">
+                  ${CHART_TOKENS.map(tok => `
+                    <button type="button" data-color="${tok}" style="width:28px;height:28px;border-radius:50%;background:var(${tok});border:2px solid ${draft.colorToken === tok ? 'var(--foreground)' : 'transparent'};cursor:pointer;"></button>
+                  `).join('')}
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--card-border);">
+                <button type="button" data-mc-cancel class="btn">취소</button>
+                <button type="submit" class="btn btn-primary">${isEdit ? '저장하기' : '추가하기'}</button>
+              </div>
+            </form>
+          </div>
+        `;
+        let color = draft.colorToken;
+        root.querySelectorAll('[data-color]').forEach(btn => {
+          btn.onclick = () => {
+            color = btn.dataset.color;
+            root.querySelectorAll('[data-color]').forEach(b => {
+              b.style.borderColor = b.dataset.color === color ? 'var(--foreground)' : 'transparent';
+            });
+          };
+        });
+        root.querySelectorAll('[data-mc-cancel]').forEach(b => { b.onclick = () => { root.innerHTML = ''; }; });
+        root.querySelector('#basket-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = root.querySelector('#bf-name').value.trim();
+          if (!name) return;
+          const payload = {
+            name,
+            category: root.querySelector('#bf-cat').value,
+            owner: root.querySelector('#bf-owner').value,
+            opening2027: fromInputVal(root.querySelector('#bf-open').value) || 0,
+            colorToken: color
+          };
+          if (isEdit) {
+            const idx = state.baskets.findIndex(x => x.id === basket.id);
+            if (idx >= 0) state.baskets[idx] = { ...state.baskets[idx], ...payload };
+            showToast(`"${name}" 바구니가 수정되었습니다.`, 'success');
+          } else {
+            state.baskets.push({ id: draft.id, ...payload });
+            showToast(`"${name}" 바구니가 추가되었습니다.`, 'success');
+          }
+          root.innerHTML = '';
+          markDirtyAndPersist();
+          render();
+        };
+      }
+
+      // ---------- SVG Charts ----------
+      function buildCashflowSvg(monthsArr) {
+        const w = 640, h = 236, padL = 52, padR = 14, padT = 18, padB = 30;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const maxVal = Math.max(1000000, ...monthsArr.map(m => Math.max(m.incomeTotal, m.expenseTotal, Math.max(0, m.basketNetFlow))));
+        const niceMax = Math.ceil(maxVal / 2000000) * 2000000;
+        const yS = v => padT + plotH - (Math.max(0, v) / niceMax) * plotH;
+
+        let grid = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (niceMax / 4) * i, y = yS(val);
+          grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--card-border)" ${i === 0 ? '' : 'stroke-dasharray="3 3"'} />`;
+          grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fmtAxisMoney(val)}</text>`;
+        }
+        const slotW = plotW / 12, barW = Math.max(6, Math.min(13, slotW * 0.24));
+        let bars = '';
+        monthsArr.forEach((mo, idx) => {
+          const cx = padL + slotW * idx + slotW / 2, base = yS(0);
+          const isSel = state.meta.selectedMonth === mo.month;
+          if (isSel) bars += `<rect x="${padL + slotW * idx + 2}" y="${padT}" width="${slotW - 4}" height="${plotH}" rx="4" fill="var(--content)" />`;
+          if (mo.entered) {
+            const hi = Math.max(2, base - yS(mo.incomeTotal));
+            const he = Math.max(2, base - yS(mo.expenseTotal));
+            const hs = mo.basketNetFlow > 0 ? Math.max(2, base - yS(mo.basketNetFlow)) : 0;
+            bars += `<rect x="${cx - barW * 1.5 - 2}" y="${base - hi}" width="${barW}" height="${hi}" rx="2" fill="var(--chart-1)" />`;
+            bars += `<rect x="${cx - barW * 0.5}" y="${base - he}" width="${barW}" height="${he}" rx="2" fill="var(--chart-3)" />`;
+            if (hs > 0) bars += `<rect x="${cx + barW * 0.5 + 2}" y="${base - hs}" width="${barW}" height="${hs}" rx="2" fill="var(--success)" />`;
+          } else {
+            bars += `<rect x="${cx - 6}" y="${base - 3}" width="12" height="3" rx="1.5" fill="var(--border)" />`;
+          }
+          bars += `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="12" fill="${isSel ? 'var(--foreground)' : 'var(--muted)'}" font-weight="${isSel ? '700' : '400'}">${mo.month}월</text>`;
+          bars += `<rect style="cursor:pointer" x="${padL + slotW * idx}" y="${padT}" width="${slotW}" height="${plotH + 22}" fill="transparent" data-cf-month="${mo.month}" />`;
+        });
+        return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;user-select:none">${grid}${bars}</svg>`;
+      }
+
+      function buildAssetCurveSvg(monthsArr, opening) {
+        const w = 640, h = 236, padL = 56, padR = 16, padT = 18, padB = 30;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+        const entered = monthsArr.filter(m => m.entered);
+        const pts = [{ label: '기초', principal: opening, total: opening, growth: 0 }];
+        entered.forEach(m => pts.push({ label: `${m.month}월`, principal: m.cumPrincipal, total: m.basketEndingTotal, growth: m.cumGrowth }));
+        const vals = pts.flatMap(p => [p.principal, p.total]);
+        const minR = Math.min(...vals), maxR = Math.max(...vals);
+        const span = Math.max(10000000, maxR - minR);
+        const minY = Math.max(0, Math.floor((minR - span * 0.2) / 10000000) * 10000000);
+        const maxY = Math.ceil((maxR + span * 0.15) / 10000000) * 10000000;
+        const denom = Math.max(1, maxY - minY);
+        const yS = v => padT + plotH - ((v - minY) / denom) * plotH;
+        const stepX = plotW / Math.max(1, pts.length - 1);
+        const xS = i => pts.length === 1 ? padL + plotW / 2 : padL + i * stepX;
+
+        let grid = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = minY + (denom / 4) * i, y = yS(val);
+          grid += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--card-border)" ${i === 0 ? '' : 'stroke-dasharray="3 3"'} />`;
+          grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${fmtAxisMoney(val)}</text>`;
+        }
+        if (pts.length === 1) {
+          return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">${grid}<circle cx="${xS(0)}" cy="${yS(opening)}" r="5" fill="var(--primary)" /><text x="${xS(0)}" y="${yS(opening) - 12}" text-anchor="middle" font-size="12" fill="var(--foreground)">기초 ${fmtAxisMoney(opening)}</text><text x="${w / 2}" y="${h - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">월별 정산을 입력하면 원금·평가액 격차(수익)가 표시됩니다</text></svg>`;
+        }
+        const totPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xS(i).toFixed(1)} ${yS(p.total).toFixed(1)}`).join(' ');
+        const priPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xS(i).toFixed(1)} ${yS(p.principal).toFixed(1)}`).join(' ');
+        const areaPath = totPath + ' ' + [...pts].reverse().map((p, i) => `L ${xS(pts.length - 1 - i).toFixed(1)} ${yS(p.principal).toFixed(1)}`).join(' ') + ' Z';
+        const col = pts[pts.length - 1].growth >= 0 ? 'var(--success)' : 'var(--error)';
+        let dots = '';
+        pts.forEach((p, i) => {
+          const cx = xS(i);
+          dots += `<circle cx="${cx}" cy="${yS(p.principal)}" r="3.5" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2" />`;
+          dots += `<circle cx="${cx}" cy="${yS(p.total)}" r="4" fill="${col}" stroke="var(--card)" stroke-width="1.5" />`;
+          dots += `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="12" fill="var(--muted)">${p.label}</text>`;
+          dots += `<rect style="cursor:pointer" x="${cx - Math.max(18, stepX / 2)}" y="${padT}" width="${Math.max(36, stepX)}" height="${plotH + 22}" fill="transparent" data-ac-idx="${i}" />`;
+        });
+        return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;user-select:none">${grid}<path d="${areaPath}" fill="${col}" opacity="0.16" /><path d="${priPath}" fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-dasharray="5 3" /><path d="${totPath}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />${dots}</svg>`;
+      }
+
+      function buildDonutSvg(items, totalVal) {
+        const size = 148, r = 54, cx = 74, cy = 74, circ = 2 * Math.PI * r;
+        if (totalVal <= 0) {
+          return `<svg viewBox="0 0 ${size} ${size}" style="width:128px;height:128px;display:block;margin:0 auto"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="18" /><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" fill="var(--muted)">데이터 없음</text></svg>`;
+        }
+        let off = 0;
+        const segs = items.filter(it => it.value > 0).map(it => {
+          const frac = it.value / totalVal, dash = frac * circ;
+          const s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(${it.colorToken})" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer" data-donut-name="${escapeHtml(it.name)}" data-donut-val="${it.value}" data-donut-pct="${(frac * 100).toFixed(1)}" />`;
+          off += dash;
+          return s;
+        }).join('');
+        return `<svg viewBox="0 0 ${size} ${size}" style="width:128px;height:128px;display:block;margin:0 auto"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--content)" stroke-width="18" />${segs}<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">바구니 합계</text><text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">${fmtAxisMoney(totalVal)}</text></svg>`;
+      }
+
+      // ---------- Render Views ----------
+      function renderHeader() {
+        const y = state.meta.selectedYear;
+        const unit = state.meta.unit;
+        const isDark = themeMode === 'dark' || (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+        return `
+          <header class="header">
+            <div class="header-top">
+              <div class="brand">
+                <div class="brand-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 10h14l-1.5 9h-11z"/><path d="M8 10l4-6 4 6"/><path d="M9 14v2M15 14v2"/>
+                  </svg>
+                </div>
+                <div style="min-width:0">
+                  <h1 class="brand-title truncate">우리집 머니바구니</h1>
+                  <p class="brand-sub truncate">${escapeHtml(ownerDisplay('남편'))} · ${escapeHtml(ownerDisplay('아내'))} 부부합산 가계 · 투자바구니</p>
+                </div>
+              </div>
+
+              <div class="header-controls">
+                ${syncPillHtml()}
+                ${isSyncConfigured() ? `
+                  <button class="icon-btn" id="hdr-pull-btn" title="구글 시트에서 불러오기">↓ 불러오기</button>
+                  <button class="icon-btn" id="hdr-push-btn" title="구글 시트에 저장">↑ 저장</button>
+                ` : ''}
+                <div class="seg-group">
+                  <select id="year-select" aria-label="연도 선택" class="select select-sm" style="border:0;background:transparent;width:auto;font-weight:700;">
+                    ${state.years.slice().sort((a, b) => a - b).map(yr => `<option value="${yr}" ${yr === y ? 'selected' : ''}>${yr}년</option>`).join('')}
+                  </select>
+                  <button id="add-year-btn" class="seg-btn" title="다음 연도 추가">+</button>
+                </div>
+                <div class="seg-group">
+                  <button data-unit="man" class="seg-btn ${unit === 'man' ? 'active' : ''}">만원</button>
+                  <button data-unit="won" class="seg-btn ${unit === 'won' ? 'active' : ''}">원</button>
+                </div>
+                <button class="icon-btn" id="theme-toggle-btn" title="테마 전환">${isDark ? '라이트' : '다크'}</button>
+              </div>
+            </div>
+
+            ${state.meta.isSample && !state.meta.hideSampleBanner ? `
+              <div class="banner">
+                <span>현재 <strong>2027년 상반기 예시 데이터</strong>로 미리보고 있습니다. ${isSyncConfigured() ? '직접 입력하려면 초기화 후 사용하세요.' : '구글 시트를 연결하면 부부가 각자 폰에서 실시간으로 함께 볼 수 있습니다.'}</span>
+                <div class="banner-actions">
+                  ${!isSyncConfigured() ? `<button id="banner-sync-btn" class="btn btn-primary">구글 시트 연결</button>` : ''}
+                  <button id="banner-reset-btn" class="btn btn-subtle">내 데이터로 새로 시작</button>
+                  <button id="banner-close-btn" class="btn btn-ghost">닫기</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <nav class="tabs" role="tablist">
+              ${[['overview', '한눈에 보기'], ['entry', '월별 입력'], ['baskets', '바구니 관리'], ['settings', '설정·시트 연동']].map(([id, label]) => `
+                <button role="tab" aria-selected="${activeTab === id}" data-tab="${id}" class="tab-btn ${activeTab === id ? 'active' : ''}">${label}</button>
+              `).join('')}
+            </nav>
+          </header>
+        `;
+      }
+
+      function renderOverview(yd) {
+        const { months, summary } = yd;
+        const sm = state.meta.selectedMonth;
+        const cur = sm === 0 ? summary : months[sm - 1];
+        const prev = sm > 1 ? months[sm - 2] : null;
+        const scopeLabel = sm === 0 ? `${summary.year}년 누적 (${summary.enteredCount}개월 입력)` : `${summary.year}년 ${sm}월${cur.entered ? '' : ' (미입력)'}`;
+
+        const shareA = cur.incomeTotal > 0 ? Math.round((cur.incomeA / cur.incomeTotal) * 100) : 0;
+        const shareB = cur.incomeTotal > 0 ? Math.round((cur.incomeB / cur.incomeTotal) * 100) : 0;
+        const shareJ = Math.max(0, 100 - shareA - shareB);
+        const fixPct = cur.expenseTotal > 0 ? Math.round((cur.expenseFixed / cur.expenseTotal) * 100) : 0;
+        const varPct = Math.max(0, 100 - fixPct);
+
+        const target = state.meta.targetYearEndAssets || 0;
+        const curEnd = sm === 0 ? summary.yearEndingTotal : cur.basketEndingTotal;
+        const rawPct = target > 0 ? (curEnd / target) * 100 : 0;
+        const flowMax = Math.max(1, cur.incomeTotal, cur.expenseTotal + Math.max(0, cur.basketNetFlow) + Math.max(0, cur.basketGrowth));
+        const pBar = v => Math.max(0, Math.min(100, (Math.abs(v) / flowMax) * 100));
+
+        const deltaHint = (now, old, goodUp = true) => {
+          if (!prev || !prev.entered || !cur.entered) return '';
+          const d = now - old;
+          if (d === 0) return `<span class="text-muted">전월과 동일</span>`;
+          const good = goodUp ? d > 0 : d < 0;
+          return `<span class="${good ? 'text-success' : 'text-error'} fw-600 tabular">전월 대비 ${fmtMoney(d, { signed: true })}</span>`;
+        };
+
+        const bItems = state.baskets.map(b => ({
+          ...b,
+          value: sm === 0 ? (summary.basketYearStats[b.id]?.ending || 0) : (cur.basketDetails[b.id]?.ending || 0)
+        })).sort((a, b) => b.value - a.value);
+
+        return `
+          <div class="section-stack fade-in">
+            <div class="chips-bar">
+              <div class="chips-scroll">
+                <button data-select-month="0" class="chip ${sm === 0 ? 'active' : ''}">연간 전체</button>
+                ${months.map(mo => `
+                  <button data-select-month="${mo.month}" class="chip ${sm === mo.month ? 'active' : ''}">
+                    ${mo.month}월${mo.entered ? `<span class="dot" style="width:6px;height:6px;background:${sm === mo.month ? '#fff' : 'var(--success)'}"></span>` : ''}
+                  </button>
+                `).join('')}
+              </div>
+              <span class="text-muted" style="font-size:12px;font-weight:500;">${scopeLabel}</span>
+            </div>
+
+            <section class="grid-kpi">
+              <div class="card card-pad">
+                <div class="kpi-top"><span>총수입 (부부합산)</span><span class="dot" style="background:var(--chart-1)"></span></div>
+                <div class="kpi-val tabular">${fmtMoney(cur.incomeTotal)}</div>
+                <div class="progress-track">
+                  <div style="width:${shareA}%;background:var(--chart-1)"></div>
+                  <div style="width:${shareB}%;background:var(--chart-2)"></div>
+                  <div style="width:${shareJ}%;background:var(--chart-5)"></div>
+                </div>
+                <div class="kpi-meta tabular"><span>${escapeHtml(ownerDisplay('남편'))} ${shareA}% · ${escapeHtml(ownerDisplay('아내'))} ${shareB}%${shareJ > 0 ? ` · 공동 ${shareJ}%` : ''}</span></div>
+                ${prev ? `<div class="kpi-meta">${deltaHint(cur.incomeTotal, prev.incomeTotal, true)}</div>` : ''}
+              </div>
+
+              <div class="card card-pad">
+                <div class="kpi-top"><span>총지출</span><span class="tabular">수입의 ${fmtPct(cur.expenseRatio)}</span></div>
+                <div class="kpi-val tabular">${fmtMoney(cur.expenseTotal)}</div>
+                <div class="progress-track">
+                  <div style="width:${fixPct}%;background:var(--chart-3)"></div>
+                  <div style="width:${varPct}%;background:var(--chart-6)"></div>
+                </div>
+                <div class="kpi-meta tabular"><span>고정 ${fmtMoney(cur.expenseFixed)}</span><span>변동 ${fmtMoney(cur.expenseVar)}</span></div>
+                ${prev ? `<div class="kpi-meta">${deltaHint(cur.expenseTotal, prev.expenseTotal, false)}</div>` : ''}
+              </div>
+
+              <div class="card card-pad">
+                <div class="kpi-top"><span>저축·투자 바구니 입금</span><span class="tabular fw-700 ${cur.savingRate >= state.meta.targetSavingRate ? 'text-success' : 'text-warning'}">저축률 ${fmtPct(cur.savingRate)}</span></div>
+                <div class="kpi-val tabular ${toneCls(cur.basketNetFlow)}">${fmtMoney(cur.basketNetFlow, { signed: true })}</div>
+                <div class="kpi-meta tabular"><span>입금 ${fmtMoney(cur.basketDeposit)}</span><span>인출 ${fmtMoney(cur.basketWithdraw)}</span></div>
+                <div class="kpi-meta tabular"><span>목표 ${state.meta.targetSavingRate}%</span><span class="${cur.unallocated === 0 ? 'text-muted' : cur.unallocated > 0 ? 'text-warning' : 'text-error'}">미배분 ${fmtMoney(cur.unallocated, { signed: true })}</span></div>
+              </div>
+
+              <div class="card card-pad">
+                <div class="kpi-top"><span>바구니 자산증감 (수익)</span><span class="tabular fw-700 ${toneCls(cur.growthRate, false)}">${fmtPct(cur.growthRate, true)}</span></div>
+                <div class="kpi-val tabular ${toneCls(cur.basketGrowth)}">${cur.basketGrowth > 0 ? '▲ ' : cur.basketGrowth < 0 ? '▼ ' : ''}${fmtMoney(cur.basketGrowth, { signed: true })}</div>
+                <div class="kpi-meta tabular"><span>순자산 변동</span><span class="fw-600 ${toneCls(cur.totalAssetChange)}">${fmtMoney(cur.totalAssetChange, { signed: true })}</span></div>
+                <div class="kpi-meta tabular"><span>${sm === 0 ? '현재 총 바구니' : `${sm}월 말 총 바구니`}</span><span class="fw-700" style="color:var(--foreground)">${fmtMoney(curEnd)}</span></div>
+              </div>
+            </section>
+
+            <section class="grid-3-split">
+              <div class="card card-pad" style="display:flex;flex-direction:column;gap:14px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <h2 class="card-title">돈의 흐름 한눈에</h2>
+                    <p class="card-desc">총수입에서 지출을 빼고 바구니로 옮긴 돈과, 바구니에서 불어난 돈의 합산</p>
+                  </div>
+                  <div style="text-align:right" class="tabular">
+                    <div class="text-muted" style="font-size:12px;">순자산 총 증가분</div>
+                    <div class="${toneCls(cur.totalAssetChange)}" style="font-size:17px;font-weight:800;">${fmtMoney(cur.totalAssetChange, { signed: true })}</div>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:11px;font-size:12px;">
+                  ${[
+                    ['총수입 (남편+아내+공동)', cur.incomeTotal, 'var(--chart-1)', pBar(cur.incomeTotal), false, false],
+                    ['총지출 (고정+변동)', -cur.expenseTotal, 'var(--chart-3)', pBar(cur.expenseTotal), true, false],
+                    ['저축·투자 바구니 순입금', cur.basketNetFlow, 'var(--primary)', pBar(cur.basketNetFlow), true, false],
+                    ['바구니 자산증감 (불어난 금액)', cur.basketGrowth, cur.basketGrowth >= 0 ? 'var(--success)' : 'var(--error)', pBar(cur.basketGrowth), true, true]
+                  ].map(([label, val, col, pct, signed, colorVal]) => `
+                    <div>
+                      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                        <span class="fw-600">${label}</span>
+                        <span class="tabular fw-700 ${colorVal ? toneCls(val) : ''}">${fmtMoney(val, { signed })}</span>
+                      </div>
+                      <div class="progress-track-lg"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${col}"></div></div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px 10px;padding-top:10px;border-top:1px solid var(--card-border);font-size:12px;color:var(--muted);" class="tabular">
+                  <span>공식: <strong style="color:var(--foreground)">순입금</strong> (${fmtMoney(cur.basketNetFlow, { signed: true })})</span>
+                  <span>+</span>
+                  <span><strong style="color:var(--foreground)">바구니 증감</strong> (${fmtMoney(cur.basketGrowth, { signed: true })})</span>
+                  <span>=</span>
+                  <strong class="${toneCls(cur.totalAssetChange)}">${fmtMoney(cur.totalAssetChange, { signed: true })}</strong>
+                </div>
+              </div>
+
+              <div class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+                    <h2 class="card-title">${summary.year}년 목표 바구니</h2>
+                    <span class="tabular fw-700 text-primary" style="font-size:12px;">${rawPct.toFixed(1)}%</span>
+                  </div>
+                  <div class="progress-track-lg"><div class="progress-fill" style="width:${Math.min(100, rawPct).toFixed(1)}%;background:var(--primary)"></div></div>
+                  <div class="kpi-meta tabular"><span>현재 ${fmtMoney(curEnd)}</span><span>목표 ${fmtMoney(target)}</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--card-border);">
+                  <div style="flex-shrink:0">${buildDonutSvg(bItems, curEnd)}</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
+                    ${bItems.slice(0, 5).map(it => {
+                      const sh = curEnd > 0 ? (it.value / curEnd) * 100 : 0;
+                      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;">
+                        <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="dot" style="background:var(${it.colorToken})"></span><span class="truncate">${escapeHtml(it.name)}</span></span>
+                        <span class="tabular text-muted">${sh.toFixed(0)}%</span>
+                      </div>`;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="grid-2">
+              <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                  <h2 class="card-title">월별 수입 · 지출 · 바구니 입금</h2>
+                  <div class="legend">
+                    <span class="legend-item"><span class="swatch" style="background:var(--chart-1)"></span>총수입</span>
+                    <span class="legend-item"><span class="swatch" style="background:var(--chart-3)"></span>총지출</span>
+                    <span class="legend-item"><span class="swatch" style="background:var(--success)"></span>순입금</span>
+                  </div>
+                </div>
+                <div class="table-wrap">${buildCashflowSvg(months)}</div>
+              </div>
+
+              <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                  <h2 class="card-title">원금 누적 vs 바구니 평가액</h2>
+                  <div class="legend">
+                    <span class="legend-item"><span style="width:12px;border-top:2px dashed var(--chart-1);display:inline-block"></span>원금누적</span>
+                    <span class="legend-item"><span style="width:12px;border-top:2px solid var(--success);display:inline-block"></span>평가액(격차=수익)</span>
+                  </div>
+                </div>
+                <div class="table-wrap">${buildAssetCurveSvg(months, summary.yearOpeningTotal)}</div>
+              </div>
+            </section>
+
+            <section class="card" style="overflow:hidden">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">${summary.year}년 월별 부부합산 결산표</h2>
+                  <p class="card-desc">원하는 월을 클릭하면 바로 해당 월 입력·수정 화면으로 이동합니다.</p>
+                </div>
+                <button data-goto-entry="${summary.lastEnteredMonth || 1}" class="btn btn-primary">+ 월별 입력하기</button>
+              </div>
+              <div class="table-wrap">
+                <table style="min-width:780px">
+                  <thead>
+                    <tr>
+                      <th class="left sticky-col">월</th>
+                      <th>총수입</th><th>총지출</th><th>잉여금</th><th>바구니 순입금</th>
+                      <th>저축률</th><th>바구니 증감(수익)</th><th>순자산 변동</th><th>월말 바구니 총액</th>
+                    </tr>
+                  </thead>
+                  <tbody class="tabular">
+                    ${months.map(mo => {
+                      if (!mo.entered) {
+                        return `<tr class="clickable" data-edit-month="${mo.month}">
+                          <td class="left sticky-col text-muted">${mo.month}월</td>
+                          <td colspan="7" class="center text-placeholder">미입력 · 클릭하여 입력</td>
+                          <td class="text-muted">—</td>
+                        </tr>`;
+                      }
+                      return `<tr class="clickable ${sm === mo.month ? 'selected' : ''}" data-edit-month="${mo.month}">
+                        <td class="left sticky-col fw-700">${mo.month}월</td>
+                        <td>${fmtMoney(mo.incomeTotal)}</td>
+                        <td>${fmtMoney(mo.expenseTotal)}</td>
+                        <td class="${toneCls(mo.surplus)}">${fmtMoney(mo.surplus, { signed: true })}</td>
+                        <td class="fw-600 text-primary">${fmtMoney(mo.basketNetFlow, { signed: true })}</td>
+                        <td class="text-muted">${fmtPct(mo.savingRate)}</td>
+                        <td class="fw-700 ${toneCls(mo.basketGrowth)}">${fmtMoney(mo.basketGrowth, { signed: true })}</td>
+                        <td class="fw-600 ${toneCls(mo.totalAssetChange)}">${fmtMoney(mo.totalAssetChange, { signed: true })}</td>
+                        <td class="fw-700">${fmtMoney(mo.basketEndingTotal)}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                  <tfoot class="tabular">
+                    <tr>
+                      <td class="left sticky-col">합계 (${summary.enteredCount}개월)</td>
+                      <td>${fmtMoney(summary.incomeTotal)}</td>
+                      <td>${fmtMoney(summary.expenseTotal)}</td>
+                      <td class="${toneCls(summary.surplus)}">${fmtMoney(summary.surplus, { signed: true })}</td>
+                      <td class="text-primary">${fmtMoney(summary.basketNetFlow, { signed: true })}</td>
+                      <td>${fmtPct(summary.savingRate)}</td>
+                      <td class="${toneCls(summary.basketGrowth)}">${fmtMoney(summary.basketGrowth, { signed: true })}</td>
+                      <td class="${toneCls(summary.totalAssetChange)}">${fmtMoney(summary.totalAssetChange, { signed: true })}</td>
+                      <td>${fmtMoney(summary.yearEndingTotal)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderEntry(yd) {
+        const y = state.meta.selectedYear;
+        const { months } = yd;
+        const mo = months[entryMonth - 1];
+        const raw = state.months[monthKey(y, entryMonth)] || { incomes: [], expenses: [], basketFlow: {}, memo: '' };
+        const uLabel = inputUnitLabel();
+        const uShort = uLabel === '원' ? '원' : '만';
+        const hasPrev = entryMonth > 1 || state.years.includes(y - 1);
+
+        return `
+          <div class="section-stack fade-in">
+            <div class="chips-bar">
+              <div class="chips-scroll">
+                ${months.map(m => `
+                  <button data-entry-month="${m.month}" class="chip ${entryMonth === m.month ? 'active' : ''}">
+                    ${m.month}월${m.entered ? `<span class="dot" style="width:6px;height:6px;background:${entryMonth === m.month ? '#fff' : 'var(--success)'}"></span>` : ''}
+                  </button>
+                `).join('')}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${hasPrev ? `<button id="copy-prev-month-btn" class="btn">전월 항목 복사</button>` : ''}
+                <button id="clear-month-btn" class="btn btn-danger-outline">이번 달 비우기</button>
+              </div>
+            </div>
+
+            <section class="card card-pad grid-summary6 tabular">
+              <div><div class="text-muted" style="font-size:12px;">총수입</div><div id="ls-income" class="fw-700" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.incomeTotal)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">총지출</div><div id="ls-expense" class="fw-700" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.expenseTotal)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">잉여금 (수입-지출)</div><div id="ls-surplus" class="fw-700 ${toneCls(mo.surplus)}" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.surplus, { signed: true })}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">바구니 순입금</div><div id="ls-netflow" class="fw-700 text-primary" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.basketNetFlow, { signed: true })}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">미배분 차액</div><div id="ls-unalloc" class="fw-700 ${mo.unallocated === 0 ? 'text-muted' : mo.unallocated > 0 ? 'text-warning' : 'text-error'}" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.unallocated, { signed: true })}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">바구니 자산증감</div><div id="ls-growth" class="fw-700 ${toneCls(mo.basketGrowth)}" style="font-size:16px;margin-top:2px;">${fmtMoney(mo.basketGrowth, { signed: true })}</div></div>
+            </section>
+
+            <div class="grid-2">
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">${y}년 ${entryMonth}월 수입</h2>
+                    <p class="card-desc">단위: ${uLabel}</p>
+                  </div>
+                  <button id="add-income-btn" class="btn btn-subtle">+ 항목 추가</button>
+                </div>
+                <div class="card-pad" style="display:flex;flex-direction:column;gap:8px;">
+                  ${raw.incomes.length === 0 ? `<div class="text-muted center" style="padding:20px 0;font-size:12px;">수입 내역이 없습니다. <strong>+ 항목 추가</strong> 또는 <strong>전월 항목 복사</strong>를 눌러보세요.</div>` : raw.incomes.map(item => `
+                    <div class="entry-row">
+                      <select data-inc-field="owner" data-id="${item.id}" class="select select-sm">
+                        <option value="남편" ${item.owner === '남편' ? 'selected' : ''}>${escapeHtml(ownerDisplay('남편'))}</option>
+                        <option value="아내" ${item.owner === '아내' ? 'selected' : ''}>${escapeHtml(ownerDisplay('아내'))}</option>
+                        <option value="공동" ${item.owner === '공동' ? 'selected' : ''}>공동</option>
+                      </select>
+                      <input type="text" data-inc-field="label" data-id="${item.id}" value="${escapeHtml(item.label)}" placeholder="항목명" class="input input-sm" />
+                      <div class="amt-wrap">
+                        <input type="number" step="any" data-inc-field="amount" data-id="${item.id}" value="${escapeHtml(toInputVal(item.amount))}" placeholder="0" class="input input-sm input-num" />
+                        <span class="unit-tag">${uShort}</span>
+                      </div>
+                      <button data-del-inc="${item.id}" class="btn btn-ghost" title="삭제" style="font-size:16px;padding:2px;">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">${y}년 ${entryMonth}월 지출</h2>
+                    <p class="card-desc">단위: ${uLabel}</p>
+                  </div>
+                  <button id="add-expense-btn" class="btn btn-subtle">+ 항목 추가</button>
+                </div>
+                <div class="card-pad" style="display:flex;flex-direction:column;gap:8px;">
+                  ${raw.expenses.length === 0 ? `<div class="text-muted center" style="padding:20px 0;font-size:12px;">지출 내역이 없습니다. <strong>+ 항목 추가</strong> 또는 <strong>전월 항목 복사</strong>를 눌러보세요.</div>` : raw.expenses.map(item => `
+                    <div class="entry-row-exp">
+                      <select data-exp-field="type" data-id="${item.id}" class="select select-sm">
+                        ${EXPENSE_TYPES.map(t => `<option value="${t}" ${item.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                      </select>
+                      <select data-exp-field="owner" data-id="${item.id}" class="select select-sm">
+                        <option value="공동" ${item.owner === '공동' ? 'selected' : ''}>공동</option>
+                        <option value="남편" ${item.owner === '남편' ? 'selected' : ''}>${escapeHtml(ownerDisplay('남편'))}</option>
+                        <option value="아내" ${item.owner === '아내' ? 'selected' : ''}>${escapeHtml(ownerDisplay('아내'))}</option>
+                      </select>
+                      <input type="text" data-exp-field="label" data-id="${item.id}" value="${escapeHtml(item.label)}" placeholder="항목명" class="input input-sm" />
+                      <div class="amt-wrap">
+                        <input type="number" step="any" data-exp-field="amount" data-id="${item.id}" value="${escapeHtml(toInputVal(item.amount))}" placeholder="0" class="input input-sm input-num" />
+                        <span class="unit-tag">${uShort}</span>
+                      </div>
+                      <button data-del-exp="${item.id}" class="btn btn-ghost" title="삭제" style="font-size:16px;padding:2px;">&times;</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+
+            <section class="card" style="overflow:hidden">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">${y}년 ${entryMonth}월 저축·투자 바구니 정산</h2>
+                  <p class="card-desc"><strong>입금·인출</strong>과 <strong>월말 평가액</strong>을 입력하면 불어난 금액(자산증감)이 자동 계산됩니다.</p>
+                </div>
+                <button id="entry-add-basket-btn" class="btn btn-subtle">+ 바구니 추가</button>
+              </div>
+              <div class="table-wrap">
+                <table style="min-width:760px">
+                  <thead>
+                    <tr>
+                      <th class="left">바구니</th>
+                      <th>전월 이월(기초)</th>
+                      <th>당월 입금(+) · ${uLabel}</th>
+                      <th>당월 인출(-) · ${uLabel}</th>
+                      <th>월말 평가액 · ${uLabel}</th>
+                      <th>불어난 금액(자산증감)</th>
+                      <th>월 수익률</th>
+                    </tr>
+                  </thead>
+                  <tbody class="tabular">
+                    ${state.baskets.map(b => {
+                      const d = mo.basketDetails[b.id];
+                      const f = (raw.basketFlow && raw.basketFlow[b.id]) || {};
+                      return `
+                        <tr>
+                          <td class="left">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                              <span class="dot" style="width:9px;height:9px;background:var(${b.colorToken})"></span>
+                              <div>
+                                <div class="fw-700">${escapeHtml(b.name)}</div>
+                                <div class="text-muted" style="font-size:11px;">${escapeHtml(b.category)} · ${escapeHtml(ownerDisplay(b.owner))}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="text-muted">${fmtMoney(d.opening)}</td>
+                          <td><input type="number" step="any" data-bf-field="deposit" data-bid="${b.id}" value="${escapeHtml(toInputVal(f.deposit || 0))}" placeholder="0" class="input input-sm input-num" style="max-width:120px;margin-left:auto" /></td>
+                          <td><input type="number" step="any" data-bf-field="withdraw" data-bid="${b.id}" value="${escapeHtml(toInputVal(f.withdraw || 0))}" placeholder="0" class="input input-sm input-num" style="max-width:120px;margin-left:auto" /></td>
+                          <td><input type="number" step="any" data-bf-field="ending" data-bid="${b.id}" value="${f.ending !== null && f.ending !== undefined && f.ending !== '' ? escapeHtml(toInputVal(f.ending)) : ''}" placeholder="월말 잔고" class="input input-sm input-num fw-700" style="max-width:130px;margin-left:auto" /></td>
+                          <td id="bf-growth-${b.id}" class="fw-700 ${d.hasEnding ? toneCls(d.growth) : 'text-placeholder'}">${d.hasEnding ? fmtMoney(d.growth, { signed: true }) : '미입력'}</td>
+                          <td id="bf-rate-${b.id}" class="${d.hasEnding ? toneCls(d.returnRate, false) : 'text-placeholder'}">${d.hasEnding ? fmtPct(d.returnRate, true) : '—'}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                  <tfoot class="tabular">
+                    <tr>
+                      <td class="left">바구니 합계</td>
+                      <td class="text-muted">${fmtMoney(mo.basketOpeningTotal)}</td>
+                      <td id="bft-dep">${fmtMoney(mo.basketDeposit)}</td>
+                      <td id="bft-wd">${fmtMoney(mo.basketWithdraw)}</td>
+                      <td id="bft-end">${fmtMoney(mo.basketEndingTotal)}</td>
+                      <td id="bft-gro" class="${toneCls(mo.basketGrowth)}">${fmtMoney(mo.basketGrowth, { signed: true })}</td>
+                      <td id="bft-rat" class="${toneCls(mo.growthRate, false)}">${fmtPct(mo.growthRate, true)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div style="padding:12px 16px;border-top:1px solid var(--card-border);display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <label for="month-memo" style="font-size:12px;font-weight:600;color:var(--muted);">이달의 메모</label>
+                <input id="month-memo" class="input input-sm" style="flex:1;min-width:200px" type="text" value="${escapeHtml(raw.memo || '')}" placeholder="예: 상여금 투자 배분, 여행 지출, 시장 조정 메모 등" />
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderBaskets(yd) {
+        const { summary } = yd;
+        const totalEnd = summary.yearEndingTotal;
+        const list = state.baskets.map(b => ({ ...b, stats: summary.basketYearStats[b.id] }));
+        const cats = {};
+        list.forEach(b => {
+          if (!cats[b.category]) cats[b.category] = { category: b.category, ending: 0, netFlow: 0, growth: 0 };
+          cats[b.category].ending += b.stats.ending;
+          cats[b.category].netFlow += b.stats.netFlow;
+          cats[b.category].growth += b.stats.growth;
+        });
+        const catList = Object.values(cats).sort((a, b) => b.ending - a.ending);
+
+        return `
+          <div class="section-stack fade-in">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+              <div>
+                <h2 style="margin:0;font-size:16px;font-weight:700;">저축·투자 바구니 관리</h2>
+                <p class="card-desc">${summary.year}년 기준 각 바구니의 넣은 원금과 불어난 수익(자산증감)을 비교하세요.</p>
+              </div>
+              <button id="add-basket-btn" class="btn btn-primary">+ 새 바구니 추가</button>
+            </div>
+
+            <section class="grid-baskets">
+              ${list.map(b => {
+                const st = b.stats;
+                const sh = totalEnd > 0 ? (st.ending / totalEnd) * 100 : 0;
+                return `
+                  <article class="card card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <span class="dot" style="width:11px;height:11px;background:var(${b.colorToken})"></span>
+                        <div style="min-width:0">
+                          <h3 class="truncate" style="margin:0;font-size:14px;font-weight:700;">${escapeHtml(b.name)}</h3>
+                          <p class="card-desc">${escapeHtml(b.category)} · ${escapeHtml(ownerDisplay(b.owner))} · 비중 ${sh.toFixed(1)}%</p>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:2px;flex-shrink:0;">
+                        <button data-edit-basket="${b.id}" class="btn btn-ghost">수정</button>
+                        <button data-del-basket="${b.id}" class="btn btn-ghost" style="color:var(--error)">삭제</button>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;" class="tabular">
+                      <span style="font-size:21px;font-weight:800;">${fmtMoney(st.ending)}</span>
+                      <span class="fw-700 ${toneCls(st.growth)}" style="font-size:12px;">${fmtMoney(st.growth, { signed: true })} (${fmtPct(st.returnRate, true)})</span>
+                    </div>
+                    <div class="progress-track"><div style="width:${Math.min(100, sh).toFixed(1)}%;background:var(${b.colorToken})"></div></div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:10px;border-top:1px solid var(--card-border);font-size:12px;" class="tabular">
+                      <div><div class="text-muted">기초 잔고</div><div class="fw-600">${fmtMoney(st.opening)}</div></div>
+                      <div><div class="text-muted">연간 순입금</div><div class="fw-600 text-primary">${fmtMoney(st.netFlow, { signed: true })}</div></div>
+                      <div><div class="text-muted">자산증감</div><div class="fw-700 ${toneCls(st.growth)}">${fmtMoney(st.growth, { signed: true })}</div></div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </section>
+
+            <section class="card" style="overflow:hidden">
+              <div class="card-header"><h3 class="card-title">유형별 자산 분포 (${summary.year}년 기준)</h3></div>
+              <div class="table-wrap">
+                <table style="min-width:520px">
+                  <thead><tr><th class="left">유형</th><th>연간 순입금</th><th>바구니 자산증감</th><th>현재 평가액</th><th>비중</th></tr></thead>
+                  <tbody class="tabular">
+                    ${catList.map(c => `
+                      <tr>
+                        <td class="left fw-700">${escapeHtml(c.category)}</td>
+                        <td class="text-primary">${fmtMoney(c.netFlow, { signed: true })}</td>
+                        <td class="fw-700 ${toneCls(c.growth)}">${fmtMoney(c.growth, { signed: true })}</td>
+                        <td class="fw-700">${fmtMoney(c.ending)}</td>
+                        <td class="text-muted">${totalEnd > 0 ? ((c.ending / totalEnd) * 100).toFixed(1) : '0.0'}%</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderSettings(yd) {
+        const uLabel = inputUnitLabel();
+        const connected = isSyncConfigured();
+
+        return `
+          <div class="section-stack fade-in" style="max-width:760px;">
+            <!-- Google Sheets Sync Panel -->
+            <section class="card card-pad" style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <h2 class="card-title" style="font-size:15px;">구글 시트 연동 (부부 실시간 공유)</h2>
+                <p class="card-desc">함께 쓰는 구글 시트 1개에 <code>Code.gs</code>를 배포하고 웹 앱 URL과 비밀번호를 입력하면, 두 사람의 휴대폰·PC가 같은 데이터를 공유합니다.</p>
+              </div>
+
+              <div class="sync-box">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="dot ${connected ? (syncStatus === 'error' ? 'dot-err' : syncStatus === 'dirty' ? 'dot-warn' : 'dot-ok') : 'dot-idle'}"></span>
+                  <strong>${connected ? `연결됨${syncCfg.sheetName ? ' · ' + escapeHtml(syncCfg.sheetName) : ''}` : '미연결 (현재 이 기기에만 저장 중)'}</strong>
+                </div>
+                <span class="text-muted">마지막 저장: ${fmtDateTime(syncCfg.lastUpdatedAt)}</span>
+              </div>
+
+              <form id="sheets-form" style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <label class="field-label">Apps Script 웹 앱 URL</label>
+                  <input id="gs-url" class="input" type="url" value="${escapeHtml(syncCfg.url)}" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="field-grid-2">
+                  <div>
+                    <label class="field-label">부부 비밀번호 (Code.gs의 APP_PIN)</label>
+                    <input id="gs-pin" class="input" type="password" value="${escapeHtml(sessionPin)}" placeholder="비밀번호 입력" autocomplete="off" />
+                  </div>
+                  <div>
+                    <label class="field-label">이 기기 표시 이름 (선택)</label>
+                    <input id="gs-device" class="input" type="text" value="${escapeHtml(syncCfg.device)}" placeholder="예: 남편 폰, 아내 폰, 집 PC" />
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--muted);">
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input id="gs-autosync" type="checkbox" ${syncCfg.autoSync ? 'checked' : ''} />
+                    입력 후 2초 뒤 시트에 자동 저장
+                  </label>
+                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                    <input id="gs-remember" type="checkbox" ${syncCfg.rememberPin ? 'checked' : ''} />
+                    이 기기에 비밀번호 기억하기 (개인 기기용)
+                  </label>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">
+                  <button type="submit" class="btn btn-primary">연결 저장 및 테스트</button>
+                  <button type="button" id="gs-pull-btn" class="btn" ${connected ? '' : 'disabled'}>시트에서 불러오기</button>
+                  <button type="button" id="gs-push-btn" class="btn" ${connected ? '' : 'disabled'}>시트에 저장</button>
+                  ${connected ? `<button type="button" id="gs-disconnect-btn" class="btn btn-danger-outline">연결 해제</button>` : ''}
+                </div>
+              </form>
+              <p class="card-desc" style="padding-top:8px;border-top:1px solid var(--card-border);">
+                시트에 저장할 때마다 <strong>월별요약</strong>, <strong>바구니현황</strong>, <strong>수입지출상세</strong> 탭이 자동으로 갱신되어 구글 시트에서도 표로 바로 확인할 수 있습니다. (앱 동기화용 <code>_raw_data</code> 시트는 숨김 처리되니 지우지 마세요.)
+              </p>
+            </section>
+
+            <!-- Couple Profile & Goals -->
+            <section class="card card-pad" style="display:flex;flex-direction:column;gap:14px;">
+              <div>
+                <h2 class="card-title">부부 및 목표 설정</h2>
+                <p class="card-desc">화면에 표시되는 배우자 이름과 연간 목표를 설정합니다.</p>
+              </div>
+              <form id="settings-form" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="field-grid-2">
+                  <div><label class="field-label">배우자 1 표시 이름</label><input id="st-spouseA" class="input" type="text" value="${escapeHtml(state.meta.spouseA)}" /></div>
+                  <div><label class="field-label">배우자 2 표시 이름</label><input id="st-spouseB" class="input" type="text" value="${escapeHtml(state.meta.spouseB)}" /></div>
+                </div>
+                <div class="field-grid-2">
+                  <div><label class="field-label">목표 저축률 (%)</label><input id="st-rate" class="input input-num" type="number" min="0" max="100" value="${escapeHtml(state.meta.targetSavingRate)}" /></div>
+                  <div><label class="field-label">연말 목표 바구니 총액 (${uLabel})</label><input id="st-target" class="input input-num" type="number" step="any" value="${escapeHtml(toInputVal(state.meta.targetYearEndAssets))}" /></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;"><button type="submit" class="btn btn-primary">설정 저장</button></div>
+              </form>
+            </section>
+
+            <!-- Backup & Reset -->
+            <section class="card card-pad" style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <h2 class="card-title">파일 백업 및 초기화</h2>
+                <p class="card-desc">구글 시트 연동과 별도로 JSON 백업이나 엑셀용 CSV 파일을 언제든 내려받을 수 있습니다.</p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button id="export-json-btn" class="btn btn-subtle">JSON 백업 다운로드</button>
+                <label class="btn btn-subtle">JSON 백업 불러오기<input id="import-json-input" type="file" accept=".json" style="display:none" /></label>
+                <button id="export-csv-btn" class="btn btn-subtle">${yd.summary.year}년 CSV 다운로드</button>
+                <button id="reset-blank-btn" class="btn btn-danger-outline">내 데이터로 새로 시작</button>
+                <button id="load-sample-btn" class="btn">예시 데이터 복원</button>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      // ---------- Live Entry Recalc ----------
+      function updateEntryLiveOutputs() {
+        const yd = computeTimeline()[state.meta.selectedYear];
+        const mo = yd.months[entryMonth - 1];
+        const setEl = (id, text, cls = null) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = text;
+          if (cls !== null) el.className = cls;
+        };
+        setEl('ls-income', fmtMoney(mo.incomeTotal));
+        setEl('ls-expense', fmtMoney(mo.expenseTotal));
+        setEl('ls-surplus', fmtMoney(mo.surplus, { signed: true }), `fw-700 ${toneCls(mo.surplus)}`);
+        setEl('ls-netflow', fmtMoney(mo.basketNetFlow, { signed: true }));
+        setEl('ls-unalloc', fmtMoney(mo.unallocated, { signed: true }), `fw-700 ${mo.unallocated === 0 ? 'text-muted' : mo.unallocated > 0 ? 'text-warning' : 'text-error'}`);
+        setEl('ls-growth', fmtMoney(mo.basketGrowth, { signed: true }), `fw-700 ${toneCls(mo.basketGrowth)}`);
+
+        state.baskets.forEach(b => {
+          const d = mo.basketDetails[b.id];
+          setEl(`bf-growth-${b.id}`, d.hasEnding ? fmtMoney(d.growth, { signed: true }) : '미입력', `fw-700 ${d.hasEnding ? toneCls(d.growth) : 'text-placeholder'}`);
+          setEl(`bf-rate-${b.id}`, d.hasEnding ? fmtPct(d.returnRate, true) : '—', `${d.hasEnding ? toneCls(d.returnRate, false) : 'text-placeholder'}`);
+        });
+        setEl('bft-dep', fmtMoney(mo.basketDeposit));
+        setEl('bft-wd', fmtMoney(mo.basketWithdraw));
+        setEl('bft-end', fmtMoney(mo.basketEndingTotal));
+        setEl('bft-gro', fmtMoney(mo.basketGrowth, { signed: true }), toneCls(mo.basketGrowth));
+        setEl('bft-rat', fmtPct(mo.growthRate, true), toneCls(mo.growthRate, false));
+      }
+
+      // ---------- Events ----------
+      function bindEvents(yd) {
+        const pill = document.getElementById('header-sync-pill');
+        if (pill) pill.onclick = () => {
+          if (!isSyncConfigured()) { activeTab = 'settings'; render(); }
+          else saveToSheet(false, false);
+        };
+        const pullBtn = document.getElementById('hdr-pull-btn');
+        if (pullBtn) pullBtn.onclick = () => loadFromSheet(false);
+        const pushBtn = document.getElementById('hdr-push-btn');
+        if (pushBtn) pushBtn.onclick = () => saveToSheet(false, false);
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) themeBtn.onclick = toggleTheme;
+
+        const yearSel = document.getElementById('year-select');
+        if (yearSel) yearSel.onchange = () => { state.meta.selectedYear = Number(yearSel.value); state.meta.selectedMonth = 0; markDirtyAndPersist(); render(); };
+        const addYearBtn = document.getElementById('add-year-btn');
+        if (addYearBtn) addYearBtn.onclick = () => {
+          const next = Math.max(...state.years) + 1;
+          state.years.push(next); state.meta.selectedYear = next; state.meta.selectedMonth = 0; entryMonth = 1;
+          markDirtyAndPersist(); showToast(`${next}년이 추가되었습니다.`, 'success'); render();
+        };
+        document.querySelectorAll('[data-unit]').forEach(btn => {
+          btn.onclick = () => { state.meta.unit = btn.dataset.unit; saveLocalOnly(); render(); };
+        });
+
+        const bannerSync = document.getElementById('banner-sync-btn');
+        if (bannerSync) bannerSync.onclick = () => { activeTab = 'settings'; render(); };
+        const bannerClose = document.getElementById('banner-close-btn');
+        if (bannerClose) bannerClose.onclick = () => { state.meta.hideSampleBanner = true; saveLocalOnly(); render(); };
+        const bannerReset = document.getElementById('banner-reset-btn');
+        if (bannerReset) bannerReset.onclick = () => {
+          openConfirmModal('내 데이터로 새로 시작할까요?', '예시 데이터를 지우고 2027년 1월부터 직접 입력할 수 있는 빈 상태로 전환합니다.', '새로 시작하기', () => {
+            state = buildBlankState(state.meta); entryMonth = 1; activeTab = 'baskets';
+            markDirtyAndPersist(); showToast('초기화 완료! 바구니 기초 잔고부터 입력해 보세요.', 'success'); render();
+          });
+        };
+
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.onclick = () => { activeTab = btn.dataset.tab; hideTooltip(); render(); };
+        });
+        document.querySelectorAll('[data-select-month]').forEach(btn => {
+          btn.onclick = () => { state.meta.selectedMonth = Number(btn.dataset.selectMonth); saveLocalOnly(); render(); };
+        });
+        document.querySelectorAll('[data-edit-month]').forEach(row => {
+          row.onclick = () => { entryMonth = Number(row.dataset.editMonth); activeTab = 'entry'; hideTooltip(); render(); };
+        });
+        document.querySelectorAll('[data-goto-entry]').forEach(btn => {
+          btn.onclick = () => { entryMonth = Number(btn.dataset.gotoEntry) || 1; activeTab = 'entry'; render(); };
+        });
+
+        // Tooltips
+        document.querySelectorAll('[data-cf-month]').forEach(el => {
+          const mNum = Number(el.dataset.cfMonth), mo = yd.months[mNum - 1];
+          const onMove = e => {
+            if (!mo.entered) return showTooltip(e, `<div class="fw-700">${mo.month}월</div><div class="text-muted">미입력 (클릭하여 입력)</div>`);
+            showTooltip(e, `<div class="fw-700" style="margin-bottom:4px">${mo.year}년 ${mo.month}월</div>
+              <div class="tabular" style="display:flex;flex-direction:column;gap:2px">
+                <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">총수입</span><span>${fmtMoney(mo.incomeTotal)}</span></div>
+                <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">총지출</span><span>${fmtMoney(mo.expenseTotal)}</span></div>
+                <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">순입금</span><span class="text-primary fw-600">${fmtMoney(mo.basketNetFlow, { signed: true })}</span></div>
+                <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">바구니 증감</span><span class="${toneCls(mo.basketGrowth)} fw-700">${fmtMoney(mo.basketGrowth, { signed: true })}</span></div>
+              </div>`);
+          };
+          el.addEventListener('mouseenter', onMove); el.addEventListener('mousemove', onMove); el.addEventListener('mouseleave', hideTooltip);
+          el.addEventListener('click', () => { state.meta.selectedMonth = state.meta.selectedMonth === mNum ? 0 : mNum; hideTooltip(); render(); });
+        });
+
+        const pts = [{ label: '기초', principal: yd.summary.yearOpeningTotal, total: yd.summary.yearOpeningTotal, growth: 0 }];
+        yd.months.filter(m => m.entered).forEach(m => pts.push({ label: `${m.month}월`, principal: m.cumPrincipal, total: m.basketEndingTotal, growth: m.cumGrowth }));
+        document.querySelectorAll('[data-ac-idx]').forEach(el => {
+          const p = pts[Number(el.dataset.acIdx)];
+          if (!p) return;
+          const onMove = e => showTooltip(e, `<div class="fw-700" style="margin-bottom:4px">${p.label} 누적</div>
+            <div class="tabular" style="display:flex;flex-direction:column;gap:2px">
+              <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">원금 누적</span><span>${fmtMoney(p.principal)}</span></div>
+              <div style="display:flex;justify-content:space-between;gap:14px"><span class="text-muted">평가액</span><span class="fw-700">${fmtMoney(p.total)}</span></div>
+              <div style="display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--card-border);padding-top:3px"><span class="text-muted">누적 증감</span><span class="${toneCls(p.growth)} fw-700">${fmtMoney(p.growth, { signed: true })}</span></div>
+            </div>`);
+          el.addEventListener('mouseenter', onMove); el.addEventListener('mousemove', onMove); el.addEventListener('mouseleave', hideTooltip);
+        });
+
+        document.querySelectorAll('[data-donut-name]').forEach(el => {
+          const onMove = e => showTooltip(e, `<div class="fw-700">${escapeHtml(el.dataset.donutName)}</div><div class="tabular">${fmtMoney(Number(el.dataset.donutVal))} (${el.dataset.donutPct}%)</div>`);
+          el.addEventListener('mouseenter', onMove); el.addEventListener('mousemove', onMove); el.addEventListener('mouseleave', hideTooltip);
+        });
+
+        // Entry events
+        document.querySelectorAll('[data-entry-month]').forEach(b => { b.onclick = () => { entryMonth = Number(b.dataset.entryMonth); render(); }; });
+        const addInc = document.getElementById('add-income-btn');
+        if (addInc) addInc.onclick = () => { ensureMonthObj(state.meta.selectedYear, entryMonth).incomes.push({ id: uid('inc'), label: '월급', owner: '남편', amount: 0 }); markDirtyAndPersist(); render(); };
+        const addExp = document.getElementById('add-expense-btn');
+        if (addExp) addExp.onclick = () => { ensureMonthObj(state.meta.selectedYear, entryMonth).expenses.push({ id: uid('exp'), label: '생활비', type: '변동', owner: '공동', amount: 0 }); markDirtyAndPersist(); render(); };
+
+        const copyPrev = document.getElementById('copy-prev-month-btn');
+        if (copyPrev) copyPrev.onclick = () => {
+          const py = entryMonth === 1 ? state.meta.selectedYear - 1 : state.meta.selectedYear;
+          const pm = entryMonth === 1 ? 12 : entryMonth - 1;
+          const prev = state.months[monthKey(py, pm)];
+          if (!prev || !isMonthRawEntered(prev)) return showToast(`${py}년 ${pm}월에 복사할 내역이 없습니다.`, 'warning');
+          const cur = ensureMonthObj(state.meta.selectedYear, entryMonth);
+          cur.incomes = (prev.incomes || []).map(x => ({ ...x, id: uid('inc') }));
+          cur.expenses = (prev.expenses || []).map(x => ({ ...x, id: uid('exp') }));
+          cur.basketFlow = {};
+          Object.entries(prev.basketFlow || {}).forEach(([bid, f]) => { cur.basketFlow[bid] = { deposit: f.deposit || 0, withdraw: 0, ending: null }; });
+          markDirtyAndPersist(); showToast(`${pm}월 항목이 복사되었습니다. 월말 평가액을 입력해 주세요!`, 'success'); render();
+        };
+
+        const clearMo = document.getElementById('clear-month-btn');
+        if (clearMo) clearMo.onclick = () => openConfirmModal(`${state.meta.selectedYear}년 ${entryMonth}월 데이터를 비울까요?`, '해당 월의 수입·지출·바구니 정산 기록이 삭제됩니다.', '비우기', () => {
+          delete state.months[monthKey(state.meta.selectedYear, entryMonth)]; markDirtyAndPersist(); render();
+        }, true);
+
+        document.querySelectorAll('[data-inc-field]').forEach(el => {
+          el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+            const item = ensureMonthObj(state.meta.selectedYear, entryMonth).incomes.find(x => x.id === el.dataset.id);
+            if (!item) return;
+            item[el.dataset.incField] = el.dataset.incField === 'amount' ? (fromInputVal(el.value) || 0) : el.value;
+            markDirtyAndPersist(); updateEntryLiveOutputs();
+          });
+        });
+        document.querySelectorAll('[data-del-inc]').forEach(b => {
+          b.onclick = () => { const m = ensureMonthObj(state.meta.selectedYear, entryMonth); m.incomes = m.incomes.filter(x => x.id !== b.dataset.delInc); markDirtyAndPersist(); render(); };
+        });
+        document.querySelectorAll('[data-exp-field]').forEach(el => {
+          el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+            const item = ensureMonthObj(state.meta.selectedYear, entryMonth).expenses.find(x => x.id === el.dataset.id);
+            if (!item) return;
+            item[el.dataset.expField] = el.dataset.expField === 'amount' ? (fromInputVal(el.value) || 0) : el.value;
+            markDirtyAndPersist(); updateEntryLiveOutputs();
+          });
+        });
+        document.querySelectorAll('[data-del-exp]').forEach(b => {
+          b.onclick = () => { const m = ensureMonthObj(state.meta.selectedYear, entryMonth); m.expenses = m.expenses.filter(x => x.id !== b.dataset.delExp); markDirtyAndPersist(); render(); };
+        });
+        document.querySelectorAll('[data-bf-field]').forEach(el => {
+          el.addEventListener('input', () => {
+            const m = ensureMonthObj(state.meta.selectedYear, entryMonth);
+            const bid = el.dataset.bid;
+            if (!m.basketFlow[bid]) m.basketFlow[bid] = { deposit: 0, withdraw: 0, ending: null };
+            m.basketFlow[bid][el.dataset.bfField] = el.dataset.bfField === 'ending' ? fromInputVal(el.value) : (fromInputVal(el.value) || 0);
+            markDirtyAndPersist(); updateEntryLiveOutputs();
+          });
+        });
+        const memo = document.getElementById('month-memo');
+        if (memo) memo.addEventListener('input', () => { ensureMonthObj(state.meta.selectedYear, entryMonth).memo = memo.value; markDirtyAndPersist(); });
+        const entryAddB = document.getElementById('entry-add-basket-btn');
+        if (entryAddB) entryAddB.onclick = () => openBasketModal(null);
+
+        // Baskets events
+        const addB = document.getElementById('add-basket-btn');
+        if (addB) addB.onclick = () => openBasketModal(null);
+        document.querySelectorAll('[data-edit-basket]').forEach(btn => {
+          btn.onclick = () => { const b = state.baskets.find(x => x.id === btn.dataset.editBasket); if (b) openBasketModal(b); };
+        });
+        document.querySelectorAll('[data-del-basket]').forEach(btn => {
+          btn.onclick = () => {
+            if (state.baskets.length <= 1) return showToast('최소 1개 이상의 바구니가 필요합니다.', 'error');
+            const b = state.baskets.find(x => x.id === btn.dataset.delBasket);
+            if (!b) return;
+            openConfirmModal(`"${b.name}" 바구니를 삭제할까요?`, '모든 월의 해당 바구니 기록이 제외됩니다.', '삭제', () => {
+              state.baskets = state.baskets.filter(x => x.id !== b.id);
+              Object.values(state.months).forEach(m => { if (m.basketFlow) delete m.basketFlow[b.id]; });
+              markDirtyAndPersist(); render();
+            }, true);
+          };
+        });
+
+        // Settings & Google Sheets events
+        const sheetsForm = document.getElementById('sheets-form');
+        if (sheetsForm) {
+          sheetsForm.onsubmit = (e) => {
+            e.preventDefault();
+            syncCfg.url = document.getElementById('gs-url').value.trim();
+            sessionPin = document.getElementById('gs-pin').value.trim();
+            syncCfg.pin = sessionPin;
+            syncCfg.device = document.getElementById('gs-device').value.trim() || '내 기기';
+            syncCfg.autoSync = document.getElementById('gs-autosync').checked;
+            syncCfg.rememberPin = document.getElementById('gs-remember').checked;
+            saveSyncCfg();
+            if (!syncCfg.url || !sessionPin) return showToast('웹 앱 URL과 비밀번호를 모두 입력해 주세요.', 'warning');
+            pingSheet();
+          };
+        }
+        const gsPull = document.getElementById('gs-pull-btn');
+        if (gsPull) gsPull.onclick = () => loadFromSheet(false);
+        const gsPush = document.getElementById('gs-push-btn');
+        if (gsPush) gsPush.onclick = () => saveToSheet(false, false);
+        const gsDisc = document.getElementById('gs-disconnect-btn');
+        if (gsDisc) gsDisc.onclick = () => openConfirmModal('구글 시트 연결을 해제할까요?', '시트에 저장된 데이터는 지워지지 않고, 이 기기에서의 연결 정보만 초기화됩니다.', '연결 해제', () => {
+          clearTimeout(autoSaveTimer);
+          syncCfg = { url: '', pin: '', device: '내 기기', autoSync: true, rememberPin: true, lastUpdatedAt: '', sheetName: '' };
+          sessionPin = '';
+          syncStatus = 'local';
+          saveSyncCfg();
+          showToast('구글 시트 연결이 해제되었습니다.', 'info');
+          render();
+        });
+
+        const settingsForm = document.getElementById('settings-form');
+        if (settingsForm) settingsForm.onsubmit = (e) => {
+          e.preventDefault();
+          state.meta.spouseA = document.getElementById('st-spouseA').value.trim() || '남편';
+          state.meta.spouseB = document.getElementById('st-spouseB').value.trim() || '아내';
+          state.meta.targetSavingRate = Math.max(0, Math.min(100, Number(document.getElementById('st-rate').value) || 0));
+          state.meta.targetYearEndAssets = Math.max(0, fromInputVal(document.getElementById('st-target').value) || 0);
+          markDirtyAndPersist(); showToast('설정이 저장되었습니다.', 'success'); render();
+        };
+
+        const expJson = document.getElementById('export-json-btn');
+        if (expJson) expJson.onclick = () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `우리집_머니바구니_백업_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+          URL.revokeObjectURL(url); showToast('JSON 백업 파일이 다운로드되었습니다.', 'success');
+        };
+        const impJson = document.getElementById('import-json-input');
+        if (impJson) impJson.onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const p = JSON.parse(String(reader.result));
+              if (!p || !p.meta || !Array.isArray(p.baskets) || !p.months) throw new Error('bad');
+              state = p; syncInitialEntryMonth(); markDirtyAndPersist();
+              showToast('백업 데이터를 불러왔습니다.', 'success'); render();
+            } catch (err) { showToast('올바른 JSON 백업 파일이 아닙니다.', 'error'); }
+          };
+          reader.readAsText(file);
+        };
+        const expCsv = document.getElementById('export-csv-btn');
+        if (expCsv) expCsv.onclick = () => {
+          const rows = [['연월', '총수입(원)', `${ownerDisplay('남편')}수입(원)`, `${ownerDisplay('아내')}수입(원)`, '공동수입(원)', '총지출(원)', '고정지출(원)', '변동지출(원)', '잉여금(원)', '바구니순입금(원)', '저축률(%)', '바구니증감(원)', '순자산변동(원)', '월말바구니총액(원)', '메모']];
+          yd.months.forEach(mo => rows.push([mo.key, mo.incomeTotal, mo.incomeA, mo.incomeB, mo.incomeJoint, mo.expenseTotal, mo.expenseFixed, mo.expenseVar, mo.surplus, mo.basketNetFlow, mo.savingRate.toFixed(1), mo.basketGrowth, mo.totalAssetChange, mo.basketEndingTotal, `"${String(mo.memo || '').replace(/"/g, '""')}"`]));
+          const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `우리집_머니바구니_${yd.summary.year}.csv`; a.click();
+          URL.revokeObjectURL(url); showToast('CSV 파일이 다운로드되었습니다.', 'success');
+        };
+        const resetBlank = document.getElementById('reset-blank-btn');
+        if (resetBlank) resetBlank.onclick = () => openConfirmModal('내 데이터로 새로 시작할까요?', '현재 데이터를 초기화하고 2027년부터 새로 입력합니다.', '초기화', () => {
+          state = buildBlankState(state.meta); entryMonth = 1; activeTab = 'baskets';
+          markDirtyAndPersist(); showToast('초기화 완료! 바구니 기초 잔고부터 입력해 보세요.', 'success'); render();
+        }, true);
+        const loadSample = document.getElementById('load-sample-btn');
+        if (loadSample) loadSample.onclick = () => openConfirmModal('예시 데이터를 복원할까요?', '현재 데이터 대신 2027년 상반기 예시 데이터를 불러옵니다.', '복원', () => {
+          state = buildSampleState(); syncInitialEntryMonth(); activeTab = 'overview';
+          markDirtyAndPersist(); showToast('예시 데이터가 복원되었습니다.', 'success'); render();
+        });
+      }
+
+      function render() {
+        const yd = computeTimeline()[state.meta.selectedYear] || computeTimeline()[state.years[0]];
+        const app = document.getElementById('app');
+        if (!app) return;
+        let body = '';
+        if (activeTab === 'overview') body = renderOverview(yd);
+        else if (activeTab === 'entry') body = renderEntry(yd);
+        else if (activeTab === 'baskets') body = renderBaskets(yd);
+        else body = renderSettings(yd);
+        app.innerHTML = renderHeader() + body;
+        bindEvents(yd);
+      }
+
+      render();
+      // Auto-pull latest data on app open if Google Sheets is configured
+      if (isSyncConfigured()) {
+        loadFromSheet(true);
+      }
+    })();
+  </script>
+</body>
+</html>
